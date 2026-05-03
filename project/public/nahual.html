@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>NAHUAL — El Sendero del Cultivador</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --obsidian:#0a0805;--deep-brown:#1a1008;--terracotta:#8B3A1A;--burnt:#C4501E;
+  --gold:#D4A017;--gold-bright:#F2C94C;--jade:#2D6E4E;--jade-bright:#4CAF7D;
+  --turquoise:#00897B;--parchment:#E8D5A3;--parchment-dark:#C4A96E;--smoke:#7A6A55;
+  --glow-gold:rgba(212,160,23,.3);--sidebar-w:240px;--header-h:52px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--obsidian);color:var(--parchment);font-family:system-ui,-apple-system,sans-serif;font-size:15px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(212,160,23,.04) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(212,160,23,.04) 40px)}
+
+/* ── SCREENS ── */
+.screen{display:none;position:fixed;inset:0;z-index:1;opacity:0;transition:opacity .5s ease;overflow-y:auto;background:var(--obsidian);pointer-events:none}
+.screen.active{display:block;z-index:2}.screen.visible{opacity:1;pointer-events:auto}
+
+/* ── LOADING ── */
+#screen-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:100%}
+.loading-glyph{width:55px;height:55px;border:3px solid rgba(212,160,23,.2);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'Cinzel',serif;font-size:.82rem;letter-spacing:.2em;color:var(--gold);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* ── SAVES SCREEN ── */
+#screen-saves{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:36px 20px 60px;min-height:100%}
+.saves-wrap{width:100%;max-width:560px}
+.saves-title{font-family:'Cinzel Decorative',serif;font-size:clamp(1.5rem,5vw,2.4rem);font-weight:900;color:var(--gold-bright);text-align:center;letter-spacing:.1em;text-shadow:0 0 30px var(--glow-gold);margin-bottom:6px}
+.saves-subtitle{font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.28em;color:var(--parchment-dark);text-align:center;text-transform:uppercase;margin-bottom:28px}
+.saves-border{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin-bottom:28px}
+.saves-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.save-slot{border:1px solid rgba(212,160,23,.2);background:rgba(255,255,255,.02);transition:all .25s;position:relative;overflow:hidden}
+.save-slot-empty{border-style:dashed;cursor:pointer}
+.save-slot-empty:hover{border-color:var(--gold);background:rgba(212,160,23,.05)}
+.save-slot-inner{padding:14px 16px;display:flex;align-items:center;gap:12px}
+.save-slot-num{font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:rgba(212,160,23,.3);min-width:22px;text-align:center}
+.save-slot-empty .save-slot-num{color:rgba(212,160,23,.2)}
+.save-slot-info{flex:1;min-width:0}
+.save-slot-name{font-family:'Cinzel',serif;font-size:.88rem;color:var(--gold-bright);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save-slot-meta{font-size:.74rem;color:var(--smoke)}
+.save-slot-animal{font-size:1.3rem;flex-shrink:0}
+.save-slot-actions{display:flex;gap:6px;padding:0 12px 12px;border-top:1px solid rgba(212,160,23,.1);padding-top:10px;margin-top:-2px}
+.btn-load{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.1em;color:var(--obsidian);background:linear-gradient(135deg,var(--gold),var(--gold-bright));border:none;padding:6px 14px;cursor:pointer;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);transition:all .2s;font-weight:700}
+.btn-load:hover{box-shadow:0 0 12px rgba(212,160,23,.5)}
+.btn-delete{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.08em;color:var(--terracotta);background:rgba(139,58,26,.1);border:1px solid rgba(139,58,26,.3);padding:6px 12px;cursor:pointer;transition:all .2s}
+.btn-delete:hover{background:rgba(139,58,26,.3);border-color:var(--terracotta)}
+.save-slot-new-btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px;cursor:pointer;color:var(--smoke);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.15em;text-transform:uppercase}
+.save-slot-new-btn .plus{font-size:1.4rem;color:rgba(212,160,23,.4)}
+.save-slot-empty:hover .save-slot-new-btn .plus,.save-slot-empty:hover .save-slot-new-btn{color:var(--gold)}
+.saves-maxnote{font-size:.75rem;color:var(--smoke);text-align:center;font-style:italic;margin-top:4px}
+
+/* ── CREATION ── */
+#screen-creation{padding:40px 20px;min-height:100%}
+.creation-wrap{max-width:680px;margin:0 auto}
+.panel-title{font-family:'Cinzel Decorative',serif;font-size:1.3rem;color:var(--gold-bright);text-align:center;margin-bottom:24px;text-shadow:0 0 15px var(--glow-gold)}
+.creation-form{display:flex;flex-direction:column;gap:18px}
+.field-group{display:flex;flex-direction:column;gap:5px}
+.field-label{font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.18em;color:var(--gold);text-transform:uppercase}
+.field-input{background:rgba(255,255,255,.04);border:1px solid rgba(212,160,23,.25);border-bottom:2px solid var(--gold);color:var(--parchment);padding:9px 13px;font-size:.95rem;outline:none;transition:border-color .3s;width:100%}
+.field-input:focus{border-color:var(--gold-bright);background:rgba(212,160,23,.05)}
+.field-hint{font-size:.78rem;color:var(--smoke);font-style:italic}
+.family-section{border:1px solid rgba(212,160,23,.15)}
+.family-header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid rgba(212,160,23,.15);background:rgba(212,160,23,.04)}
+.btn-add-member{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.1em;color:var(--obsidian);background:var(--gold);border:none;padding:5px 12px;cursor:pointer;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);transition:all .2s}
+.btn-add-member:hover{background:var(--gold-bright)}
+#family-list{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.family-member-row{display:flex;flex-direction:column;gap:6px;position:relative;padding:12px;border:1px solid rgba(212,160,23,.15);background:rgba(255,255,255,.02);margin-bottom:8px}
+.family-member-row input,.family-member-row select{background:rgba(255,255,255,.04);border:1px solid rgba(212,160,23,.2);border-bottom:1px solid var(--gold);color:var(--parchment);padding:8px 10px;font-size:.85rem;outline:none;width:100%}
+.family-member-row select option{background:var(--deep-brown)}
+.btn-remove-member{background:rgba(139,58,26,.3);border:1px solid rgba(139,58,26,.4);color:var(--terracotta);cursor:pointer;font-size:.9rem;width:28px;height:28px;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;position:absolute;top:8px;right:8px}
+.btn-remove-member:hover{background:rgba(139,58,26,.6)}
+.family-field-label{font-size:.7rem;color:var(--smoke);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.family-empty{color:var(--smoke);font-size:.82rem;font-style:italic;padding:4px 0}
+.animal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.animal-card{border:1px solid rgba(212,160,23,.2);padding:12px 8px;text-align:center;cursor:pointer;transition:all .3s;background:rgba(255,255,255,.02);position:relative}
+.animal-card:hover,.animal-card.selected{border-color:var(--gold);background:rgba(212,160,23,.1)}
+.animal-card.selected::after{content:'✦';position:absolute;top:4px;right:6px;color:var(--gold-bright);font-size:10px}
+.animal-emoji{font-size:1.8rem;display:block;margin-bottom:5px}
+.animal-name{font-family:'Cinzel',serif;font-size:.72rem;color:var(--gold);letter-spacing:.08em}
+.animal-trait{font-size:.7rem;color:var(--smoke);margin-top:2px}
+.aztec-sep{text-align:center;color:rgba(212,160,23,.35);font-size:.78rem;letter-spacing:.4em;padding:8px 0}
+.btn-primary{font-family:'Cinzel',serif;font-size:.95rem;letter-spacing:.12em;text-transform:uppercase;color:var(--obsidian);background:linear-gradient(135deg,var(--gold),var(--gold-bright));border:none;padding:13px 34px;cursor:pointer;clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);transition:all .3s;font-weight:700;box-shadow:0 4px 20px rgba(212,160,23,.4)}
+.btn-primary:hover{box-shadow:0 4px 30px rgba(212,160,23,.7);transform:translateY(-1px)}
+.btn-secondary{font-family:'Cinzel',serif;font-size:.82rem;letter-spacing:.12em;color:var(--parchment-dark);background:transparent;border:1px solid var(--smoke);padding:9px 22px;cursor:pointer;transition:all .3s;margin-top:10px}
+.btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ── GAME ── */
+#screen-game{display:flex;flex-direction:column;overflow:hidden;height:100%}
+.game-header{flex-shrink:0;height:var(--header-h);padding:0 14px;border-bottom:1px solid rgba(212,160,23,.2);display:flex;align-items:center;justify-content:space-between;background:rgba(10,8,5,.92);backdrop-filter:blur(6px);z-index:20;gap:10px}
+.header-title{font-family:'Cinzel Decorative',serif;font-size:.85rem;color:var(--gold);letter-spacing:.08em;white-space:nowrap}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.mini-stat{display:flex;align-items:center;gap:4px;font-size:.7rem;white-space:nowrap}
+.mini-bar{width:44px;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.bar-ki .mini-bar-fill{background:linear-gradient(90deg,var(--turquoise),#80CBC4)}
+.bar-mental .mini-bar-fill{background:linear-gradient(90deg,var(--jade),var(--jade-bright))}
+.level-badge{font-family:'Cinzel',serif;font-size:.68rem;color:var(--obsidian);background:linear-gradient(135deg,var(--gold),var(--gold-bright));padding:3px 9px;clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);white-space:nowrap}
+.btn-hdr{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.08em;color:var(--parchment-dark);background:rgba(212,160,23,.08);border:1px solid rgba(212,160,23,.2);padding:4px 8px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn-hdr:hover{border-color:var(--gold);color:var(--gold)}
+.btn-menu{display:none;background:none;border:1px solid rgba(212,160,23,.3);color:var(--gold);font-size:1.1rem;width:34px;height:34px;cursor:pointer;align-items:center;justify-content:center;flex-shrink:0}
+.btn-menu-right{display:none;background:none;border:1px solid rgba(212,160,23,.3);color:var(--gold);font-size:1rem;width:34px;height:34px;cursor:pointer;align-items:center;justify-content:center;flex-shrink:0}
+.header-popup{display:none;position:absolute;top:calc(var(--header-h) - 4px);right:10px;background:var(--deep-brown);border:1px solid rgba(212,160,23,.3);padding:8px;z-index:100;min-width:120px;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.header-popup.open{display:flex;flex-direction:column;gap:6px}
+.header-popup .btn-hdr{width:100%;text-align:center;padding:8px 12px}
+.game-body{flex:1;min-height:0;display:flex;overflow:hidden}
+.game-sidebar{width:var(--sidebar-w);flex-shrink:0;border-right:1px solid rgba(212,160,23,.15);overflow-y:auto;padding:12px;background:rgba(10,8,5,.7);display:flex;flex-direction:column;gap:10px}
+.sb-section{border:1px solid rgba(212,160,23,.15);background:rgba(255,255,255,.02)}
+.sb-section-title{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;padding:5px 9px;border-bottom:1px solid rgba(212,160,23,.12);background:rgba(212,160,23,.04)}
+.sb-body{padding:9px}
+.sb-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.78rem}
+.sb-label{color:var(--smoke);font-size:.74rem}
+.sb-val{color:var(--parchment);font-size:.78rem}
+.bar-full{height:6px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-bottom:7px}
+.bar-fill{height:100%;border-radius:2px;transition:width .7s ease}
+.bar-fill.ki{background:linear-gradient(90deg,var(--turquoise),#80CBC4)}
+.bar-fill.mental{background:linear-gradient(90deg,var(--jade),var(--jade-bright))}
+.bar-fill.xp{background:linear-gradient(90deg,var(--gold),var(--gold-bright))}
+.bar-fill.body-xp{background:linear-gradient(90deg,var(--terracotta),var(--burnt))}
+.bar-fill.soul-xp{background:linear-gradient(90deg,#7B52AB,#AB7BE0)}
+.bar-fill.hp{background:linear-gradient(90deg,#C62828,#EF5350)}
+.bar-fill.time{background:linear-gradient(90deg,#0277BD,#4FC3F7)}
+.mini-bar-fill.hp{background:linear-gradient(90deg,#C62828,#EF5350)}
+.mini-bar-fill.time{background:linear-gradient(90deg,#0277BD,#4FC3F7)}
+.bar-hp .mini-bar-fill{background:linear-gradient(90deg,#C62828,#EF5350)}
+.bar-time .mini-bar-fill{background:linear-gradient(90deg,#0277BD,#4FC3F7)}
+.day-badge{font-family:'Cinzel',serif;font-size:.68rem;color:var(--parchment-dark);background:rgba(139,58,26,.2);border:1px solid rgba(139,58,26,.4);padding:3px 9px;white-space:nowrap}
+.mental-warning{color:#FF9800;font-size:.68rem;font-style:italic;margin-top:2px}
+.dead-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px}
+.dead-title{font-family:'Cinzel Decorative',serif;font-size:1.8rem;color:#C62828;text-shadow:0 0 20px rgba(198,40,40,.5)}
+.dice-result{font-family:'Cinzel Decorative',serif;font-size:3rem;color:var(--gold-bright);text-shadow:0 0 30px var(--glow-gold)}
+.dice-rolling{animation:diceRoll .1s infinite}
+@keyframes diceRoll{0%{transform:rotate(0deg)}25%{transform:rotate(5deg)}50%{transform:rotate(0deg)}75%{transform:rotate(-5deg)}100%{transform:rotate(0deg)}}
+/* Action modes */
+.action-tabs{display:flex;gap:4px;margin-bottom:8px}
+.action-tab{flex:1;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.05em;color:var(--smoke);background:rgba(255,255,255,.02);border:1px solid rgba(212,160,23,.15);padding:8px 6px;cursor:pointer;text-align:center;transition:all .2s}
+.action-tab.active{color:var(--gold-bright);background:rgba(212,160,23,.1);border-color:var(--gold)}
+.action-tab:hover{border-color:var(--gold);color:var(--gold)}
+.action-tab.locked{opacity:.5;cursor:not-allowed}
+.repetitive-menu{display:none;flex-direction:column;gap:4px}
+.repetitive-menu.open{display:flex}
+.rep-action{font-family:'Cinzel',serif;font-size:.68rem;color:var(--parchment-dark);background:rgba(255,255,255,.02);border:1px solid rgba(212,160,23,.12);padding:8px 10px;cursor:pointer;text-align:left;transition:all .2s;display:flex;align-items:center;gap:8px}
+.rep-action:hover{background:rgba(212,160,23,.08);border-color:var(--gold);color:var(--gold)}
+.rep-action.locked{opacity:.4;cursor:not-allowed}
+.rep-action-icon{font-size:1rem}
+.rep-action-info{flex:1}
+.rep-action-name{font-size:.72rem;margin-bottom:1px}
+.rep-action-desc{font-size:.64rem;color:var(--smoke)}
+.skill-row{padding:4px 7px;border-left:2px solid rgba(76,175,125,.4);margin-bottom:4px;font-size:.76rem;cursor:pointer;transition:background .2s}
+.skill-row:hover{background:rgba(76,175,125,.07)}
+.skill-row-name{color:var(--jade-bright);font-size:.74rem}
+.skill-row-sub{color:var(--smoke);font-size:.68rem}
+.mission-row{padding:4px 7px;border-left:2px solid rgba(196,80,30,.4);margin-bottom:4px;font-size:.76rem}
+.mission-row-name{color:var(--burnt);font-size:.74rem}
+.btn-sb{width:100%;font-family:'Cinzel',serif;font-size:.64rem;letter-spacing:.1em;color:var(--parchment-dark);background:rgba(212,160,23,.07);border:1px solid rgba(212,160,23,.2);padding:6px;cursor:pointer;transition:all .2s;text-align:center;margin-top:3px}
+.btn-sb:hover{background:rgba(212,160,23,.16);border-color:var(--gold);color:var(--gold)}
+.quick-btns{display:flex;flex-direction:column;gap:5px}
+.game-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+#narrative-output{flex:1;overflow-y:auto;padding:16px 18px;scroll-behavior:smooth}
+.msg-block{margin-bottom:14px;animation:msgReveal .35s ease forwards}
+@keyframes msgReveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg-narrator{font-size:.93rem;line-height:1.85;color:var(--parchment);border-left:3px solid rgba(212,160,23,.35);padding-left:13px;position:relative}
+.msg-narrator::before{content:'⁕';position:absolute;left:-10px;color:var(--gold);font-size:.82rem}
+.msg-player{font-size:.86rem;color:var(--parchment-dark);font-style:italic;padding:5px 11px;background:rgba(212,160,23,.04);border-right:3px solid rgba(212,160,23,.3);margin-left:30px}
+.msg-system{font-size:.78rem;padding:9px 13px;background:rgba(196,80,30,.1);border:1px solid rgba(196,80,30,.3);color:var(--burnt)}
+.msg-notif{padding:10px 13px;background:rgba(212,160,23,.07);border:1px solid rgba(212,160,23,.3);margin:8px 0}
+.notif-title{font-family:'Cinzel',serif;font-size:.7rem;color:var(--gold-bright);letter-spacing:.08em;margin-bottom:3px}
+.notif-body{font-size:.83rem;color:var(--parchment-dark);line-height:1.5}
+.msg-options{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-left:12px}
+.option-btn{background:rgba(255,255,255,.03);border:1px solid rgba(212,160,23,.2);color:var(--parchment);padding:9px 12px 9px 20px;text-align:left;cursor:pointer;font-size:.88rem;transition:all .22s;position:relative}
+.option-btn::before{content:'▸';position:absolute;left:7px;color:var(--gold);opacity:.5}
+.option-btn:hover{border-color:var(--gold);background:rgba(212,160,23,.07);color:var(--gold-bright)}
+.option-btn:hover::before{opacity:1}
+.game-input-area{flex-shrink:0;padding:10px 14px;border-top:1px solid rgba(212,160,23,.2);background:rgba(10,8,5,.9);backdrop-filter:blur(4px);display:flex;gap:8px;align-items:flex-end}
+#player-input{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(212,160,23,.25);border-bottom:2px solid var(--gold);color:var(--parchment);padding:9px 12px;font-size:.92rem;outline:none;resize:none;height:40px;max-height:90px;overflow-y:auto;transition:border-color .3s;line-height:1.4}
+#player-input:focus{border-color:var(--gold-bright);background:rgba(212,160,23,.04)}
+#player-input::placeholder{color:var(--smoke);font-style:italic}
+.btn-send{background:linear-gradient(135deg,var(--gold),var(--gold-bright));border:none;color:var(--obsidian);width:40px;height:40px;cursor:pointer;font-size:1rem;flex-shrink:0;clip-path:polygon(7px 0%,100% 0%,calc(100% - 7px) 100%,0% 100%);transition:all .2s;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.btn-send:hover{box-shadow:0 0 14px rgba(212,160,23,.5);transform:scale(1.04)}
+.btn-send:disabled{opacity:.5;cursor:not-allowed}
+.typing-indicator{display:none;padding:10px 13px 10px 26px;color:var(--smoke);font-style:italic;font-size:.82rem;border-left:3px solid rgba(212,160,23,.2);flex-shrink:0}
+.typing-indicator.visible{display:block}
+.typing-dots::after{content:'';animation:dots 1.4s infinite}
+@keyframes dots{0%,20%{content:''}40%{content:'.'}60%{content:'..'}80%,100%{content:'...'}}
+
+/* MODALS */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--deep-brown);border:1px solid rgba(212,160,23,.3);max-width:660px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 0 50px rgba(0,0,0,.8)}
+.modal-header{padding:13px 16px;border-bottom:1px solid rgba(212,160,23,.2);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--deep-brown);z-index:2}
+.modal-title{font-family:'Cinzel Decorative',serif;color:var(--gold-bright);font-size:.92rem}
+.modal-close{background:none;border:none;color:var(--smoke);cursor:pointer;font-size:1.1rem;padding:3px 7px;transition:color .2s}
+.modal-close:hover{color:var(--gold)}
+.modal-body{padding:16px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat-card{border:1px solid rgba(212,160,23,.15);padding:11px;background:rgba(255,255,255,.02)}
+.stat-card-title{font-family:'Cinzel',serif;font-size:.66rem;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin-bottom:6px}
+.stat-level-big{font-size:1.35rem;font-family:'Cinzel',serif;color:var(--gold-bright)}
+.stat-kingdom{font-size:.82rem;color:var(--parchment);margin-top:2px}
+.inv-cat-title{font-family:'Cinzel',serif;font-size:.74rem;letter-spacing:.15em;color:var(--terracotta);text-transform:uppercase;margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid rgba(139,58,26,.3)}
+.inv-item{display:flex;align-items:center;gap:8px;padding:5px 7px;margin-bottom:3px;border-left:2px solid;font-size:.8rem}
+.inv-grade{font-family:'Cinzel',serif;font-size:.67rem;min-width:55px}
+.inv-empty{color:var(--smoke);font-style:italic;font-size:.78rem;padding:3px 5px}
+.grade-F{border-color:#666}.grade-F .inv-grade{color:#888}
+.grade-E{border-color:#8BC34A}.grade-E .inv-grade{color:#8BC34A}
+.grade-D{border-color:#03A9F4}.grade-D .inv-grade{color:#03A9F4}
+.grade-C{border-color:#9C27B0}.grade-C .inv-grade{color:#9C27B0}
+.grade-B{border-color:#FF9800}.grade-B .inv-grade{color:#FF9800}
+.grade-A{border-color:#F44336}.grade-A .inv-grade{color:#F44336}
+.grade-S{border-color:var(--gold-bright)}.grade-S .inv-grade{color:var(--gold-bright)}
+.grade-SS{border-color:#E040FB}.grade-SS .inv-grade{color:#E040FB}
+.grade-LEGENDARIO{border-color:#FF6D00}.grade-LEGENDARIO .inv-grade{color:#FF6D00}
+.skill-card{border:1px solid rgba(76,175,125,.2);padding:12px;margin-bottom:9px;background:rgba(255,255,255,.02)}
+.skill-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.skill-card-name{font-family:'Cinzel',serif;color:var(--jade-bright);font-size:.82rem}
+.skill-card-meta{color:var(--smoke);font-size:.68rem}
+.skill-card-desc{font-size:.82rem;color:var(--parchment-dark);font-style:italic;margin-bottom:4px;line-height:1.5}
+.skill-card-effect{font-size:.79rem;color:var(--parchment);margin-bottom:3px}
+.skill-card-cost{font-size:.77rem;color:var(--terracotta)}
+.family-card{border:1px solid rgba(139,58,26,.25);padding:9px 11px;margin-bottom:7px;font-size:.82rem}
+.family-card-name{font-family:'Cinzel',serif;color:var(--terracotta);font-size:.78rem;margin-bottom:3px}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;opacity:0;transition:opacity .3s}
+.sidebar-overlay.open{display:block;opacity:1}
+
+/* CONFIRM MODAL */
+#modal-confirm .modal-box{max-width:380px}
+.confirm-msg{font-size:.9rem;color:var(--parchment-dark);line-height:1.6;margin-bottom:20px}
+.confirm-btns{display:flex;gap:10px;justify-content:flex-end}
+.btn-danger{font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.1em;color:#fff;background:rgba(196,80,30,.7);border:1px solid var(--terracotta);padding:8px 18px;cursor:pointer;transition:all .2s}
+.btn-danger:hover{background:var(--terracotta)}
+.btn-cancel{font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.1em;color:var(--parchment-dark);background:transparent;border:1px solid var(--smoke);padding:8px 18px;cursor:pointer;transition:all .2s}
+.btn-cancel:hover{border-color:var(--gold);color:var(--gold)}
+
+/* TOAST */
+#summary-toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:rgba(26,16,8,.95);border:1px solid var(--gold);padding:11px 16px;font-family:'Cinzel',serif;font-size:.76rem;color:var(--gold-bright);z-index:200;display:none;text-align:center;box-shadow:0 0 25px rgba(212,160,23,.3);max-width:90vw}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}::-webkit-scrollbar-thumb{background:rgba(212,160,23,.3);border-radius:2px}::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+
+@media(max-width:900px){
+  .btn-menu{display:flex}
+  .btn-menu-right{display:flex}
+  .header-btns-desktop{display:none}
+  .game-sidebar{position:fixed;top:0;left:0;bottom:0;width:min(280px,80vw);z-index:31;transform:translateX(-100%);transition:transform .3s ease}
+  .game-sidebar.open{transform:translateX(0)}
+  .mini-stat .mini-bar{display:none}
+}
+@media(max-width:480px){
+  :root{--header-h:48px}
+  .header-title{font-size:.75rem}
+  .mini-stat{display:none}
+  .level-badge{font-size:.64rem;padding:2px 8px}
+  .day-badge{font-size:.6rem;padding:2px 6px}
+  .btn-hdr{padding:3px 7px;font-size:.6rem}
+  #narrative-output{padding:12px 13px}
+  .msg-narrator{font-size:.9rem}
+  .option-btn{font-size:.86rem;padding:9px 10px 9px 18px}
+  .game-input-area{padding:8px 10px}
+  #player-input{font-size:.9rem}
+  .stats-grid{grid-template-columns:1fr}
+  .saves-title{font-size:1.6rem}
+  #modal-apikey .modal-box{margin:10px;max-height:95vh}
+  #modal-apikey .modal-body{padding:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="screen-loading" class="screen">
+  <div class="loading-glyph"></div>
+  <p class="loading-text">INVOCANDO AL NAHUAL...</p>
+</div>
+
+<!-- SAVES -->
+<div id="screen-saves" class="screen">
+  <div class="saves-wrap">
+    <div style="text-align:center;margin-bottom:14px;">
+      <svg viewBox="0 0 90 90" width="68" height="68" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="45" cy="45" r="40" stroke="#D4A017" stroke-width="1.2" stroke-dasharray="4 3" fill="none"/>
+        <polygon points="45,8 53,38 83,45 53,52 45,82 37,52 7,45 37,38" fill="none" stroke="#F2C94C" stroke-width="1.3"/>
+        <circle cx="45" cy="45" r="6" fill="#D4A017" opacity=".8"/>
+      </svg>
+    </div>
+    <h1 class="saves-title">NAHUAL</h1>
+    <p class="saves-subtitle">El Sendero del Cultivador</p>
+    <div class="saves-border"></div>
+    <div class="saves-grid" id="saves-grid"></div>
+    <p class="saves-maxnote" id="saves-maxnote"></p>
+    <div style="margin-top:24px;text-align:center;">
+      <button class="btn-secondary" onclick="openApiKeyModal()" id="btn-config-api" style="border-color:var(--jade);color:var(--jade-bright);">
+        ⚙ Configurar API Key
+      </button>
+      <p id="api-status" style="font-size:.72rem;margin-top:8px;"></p>
+    </div>
+  </div>
+</div>
+
+<!-- CREATION -->
+<div id="screen-creation" class="screen">
+  <div class="creation-wrap">
+    <div class="aztec-sep" style="padding:30px 0 12px;">◆ ◇ ◆</div>
+    <h2 class="panel-title">FORJA TU IDENTIDAD</h2>
+    <div class="creation-form">
+      <div class="field-group">
+        <label class="field-label">Nombre del Cultivador</label>
+        <input type="text" class="field-input" id="char-name" placeholder="Tu nombre en este mundo..." maxlength="30">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Historia Personal <span style="color:var(--smoke);font-size:.7rem;">(opcional)</span></label>
+        <textarea class="field-input" id="char-backstory" rows="3" placeholder="¿Quién eres antes de despertar? Profesión, secretos, motivaciones..." style="resize:vertical;line-height:1.5;"></textarea>
+        <span class="field-hint">El Nahual usará esto para enriquecer la narrativa.</span>
+      </div>
+      <div class="field-group">
+        <div class="family-section">
+          <div class="family-header">
+            <span class="field-label" style="margin:0;">Familia <span style="color:var(--smoke);font-size:.7rem;">(opcional)</span></span>
+            <button class="btn-add-member" onclick="addFamilyRow()">+ Añadir</button>
+          </div>
+          <div id="family-list">
+            <div class="family-empty" id="family-empty-hint">No has añadido familiares.</div>
+          </div>
+        </div>
+        <span class="field-hint">Define el rol, nombre y relación de cada familiar.</span>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Espíritu Animal de Afinidad</label>
+        <span class="field-hint" style="margin-bottom:8px;display:block;">Determinará tus habilidades innatas.</span>
+        <div class="animal-grid">
+          <div class="animal-card" data-animal="Jaguar" onclick="selectAnimal(this)"><span class="animal-emoji">🐆</span><div class="animal-name">JAGUAR</div><div class="animal-trait">Fuerza · Sigilo · Dominio</div></div>
+          <div class="animal-card" data-animal="Águila" onclick="selectAnimal(this)"><span class="animal-emoji">🦅</span><div class="animal-name">ÁGUILA</div><div class="animal-trait">Visión · Velocidad · Libertad</div></div>
+          <div class="animal-card" data-animal="Quetzal" onclick="selectAnimal(this)"><span class="animal-emoji">🦚</span><div class="animal-name">QUETZAL</div><div class="animal-trait">Magia · Sabiduría · Viento</div></div>
+          <div class="animal-card" data-animal="Serpiente" onclick="selectAnimal(this)"><span class="animal-emoji">🐍</span><div class="animal-name">SERPIENTE</div><div class="animal-trait">Veneno · Renovación · Tierra</div></div>
+          <div class="animal-card" data-animal="Coyote" onclick="selectAnimal(this)"><span class="animal-emoji">🐺</span><div class="animal-name">COYOTE</div><div class="animal-trait">Astucia · Adaptación · Comunidad</div></div>
+          <div class="animal-card" data-animal="Murciélago" onclick="selectAnimal(this)"><span class="animal-emoji">🦇</span><div class="animal-name">MURCIÉLAGO</div><div class="animal-trait">Oscuridad · Percepción · Muerte</div></div>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:8px;padding-bottom:40px;">
+        <button class="btn-primary" onclick="startGame()">✦ DESPERTAR EL CULTIVO ✦</button><br>
+        <button class="btn-secondary" onclick="showScreen('saves')">← Volver</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <header class="game-header">
+    <button class="btn-menu" id="btn-menu" onclick="toggleSidebar()" aria-label="Menú">☰</button>
+    <div class="header-title">NAHUAL ✦ <span id="hdr-name">Cultivador</span></div>
+    <div class="header-right">
+      <div class="mini-stat">
+        <span style="color:#EF5350;font-size:.65rem;">HP</span>
+        <div class="mini-bar bar-hp"><div class="mini-bar-fill" id="hdr-hp-bar" style="width:100%"></div></div>
+        <span id="hdr-hp" style="color:var(--parchment-dark);font-size:.67rem;">100/100</span>
+      </div>
+      <div class="mini-stat">
+        <span style="color:var(--turquoise);font-size:.65rem;">Ki</span>
+        <div class="mini-bar bar-ki"><div class="mini-bar-fill" id="hdr-ki-bar" style="width:100%"></div></div>
+        <span id="hdr-ki" style="color:var(--parchment-dark);font-size:.67rem;">10/10</span>
+      </div>
+      <div class="mini-stat">
+        <span style="color:var(--jade-bright);font-size:.65rem;">M</span>
+        <div class="mini-bar bar-mental"><div class="mini-bar-fill" id="hdr-mental-bar" style="width:100%"></div></div>
+        <span id="hdr-mental" style="color:var(--parchment-dark);font-size:.67rem;">10/10</span>
+      </div>
+      <div class="mini-stat">
+        <span style="color:#4FC3F7;font-size:.65rem;">T</span>
+        <div class="mini-bar bar-time"><div class="mini-bar-fill" id="hdr-time-bar" style="width:0%"></div></div>
+        <span id="hdr-time" style="color:var(--parchment-dark);font-size:.67rem;">0h</span>
+      </div>
+      <div class="day-badge" id="hdr-day">Día 1</div>
+      <div class="level-badge" id="hdr-level">Nv. 1</div>
+      <div class="header-btns-desktop">
+        <button class="btn-hdr" onclick="openModal('modal-stats')">📊</button>
+        <button class="btn-hdr" onclick="openModal('modal-inv')">🎒</button>
+        <button class="btn-hdr" onclick="openApiKeyModal()" title="Configurar IA">⚙</button>
+        <button class="btn-hdr" onclick="exitToSaves()" title="Menú principal">🏠</button>
+      </div>
+      <button class="btn-menu-right" onclick="toggleHeaderMenu()" aria-label="Opciones">⋯</button>
+      <div class="header-popup" id="header-popup">
+        <button class="btn-hdr" onclick="openModal('modal-stats');closeHeaderMenu();">📊 Stats</button>
+        <button class="btn-hdr" onclick="openModal('modal-inv');closeHeaderMenu();">🎒 Inventario</button>
+        <button class="btn-hdr" onclick="openApiKeyModal();closeHeaderMenu();">⚙ Config</button>
+        <button class="btn-hdr" onclick="exitToSaves();closeHeaderMenu();">🏠 Menú</button>
+      </div>
+    </div>
+  </header>
+  <div class="game-body">
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <aside class="game-sidebar" id="game-sidebar">
+      <div class="sb-section">
+        <div class="sb-section-title">Tiempo y Vida</div>
+        <div class="sb-body">
+          <div class="sb-row"><span class="sb-label">Día</span><span class="sb-val" id="sb-day">1</span></div>
+          <div class="sb-row"><span class="sb-label">Tiempo</span><span class="sb-val" id="sb-time">0h / 16h</span></div>
+          <div class="bar-full"><div class="bar-fill time" id="sb-time-bar" style="width:0%"></div></div>
+          <div class="sb-row"><span class="sb-label">HP</span><span class="sb-val" id="sb-hp">100/100</span></div>
+          <div class="bar-full"><div class="bar-fill hp" id="sb-hp-bar" style="width:100%"></div></div>
+        </div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-section-title">Estado</div>
+        <div class="sb-body">
+          <div class="sb-row"><span class="sb-label">Cultivo</span><span class="sb-val" id="sb-cultivo-kingdom">Novato</span></div>
+          <div class="bar-full"><div class="bar-fill xp" id="sb-cultivo-bar" style="width:0%"></div></div>
+          <div class="sb-row"><span class="sb-label">Nivel</span><span class="sb-val" id="sb-level">1</span></div>
+          <div class="sb-row"><span class="sb-label">Ki</span><span class="sb-val" id="sb-ki">10/10</span></div>
+          <div class="bar-full"><div class="bar-fill ki" id="sb-ki-bar" style="width:100%"></div></div>
+          <div class="sb-row"><span class="sb-label">Mental</span><span class="sb-val" id="sb-mental">10/10</span></div>
+          <div class="bar-full"><div class="bar-fill mental" id="sb-mental-bar" style="width:100%"></div></div>
+          <div id="mental-warning-container"></div>
+          <div class="sb-row"><span class="sb-label">Cuerpo</span><span class="sb-val" id="sb-body-val">Nv.1 Mortal</span></div>
+          <div class="bar-full"><div class="bar-fill body-xp" id="sb-body-bar" style="width:0%"></div></div>
+          <div class="sb-row"><span class="sb-label">Alma</span><span class="sb-val" id="sb-soul-val">Nv.1 Neófito</span></div>
+          <div class="bar-full"><div class="bar-fill soul-xp" id="sb-soul-bar" style="width:0%"></div></div>
+          <div class="sb-row" style="margin-top:4px;"><span class="sb-label">Dinero</span><span class="sb-val" id="sb-money">$0</span></div>
+        </div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-section-title">Habilidades</div>
+        <div class="sb-body" id="sb-skills-list"></div>
+        <div style="padding:0 9px 9px;"><button class="btn-sb" onclick="openModal('modal-skills')">Ver todas →</button></div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-section-title">Misiones</div>
+        <div class="sb-body" id="sb-missions-list"><div class="inv-empty">Sin misiones activas</div></div>
+        <div style="padding:0 9px 9px;"><button class="btn-sb" onclick="generateMission()">+ Nueva misión</button></div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-section-title">Modo de Acción</div>
+        <div class="sb-body">
+          <div class="action-tabs">
+            <button class="action-tab active" id="tab-decision" onclick="setActionMode('decision')">Decisión</button>
+            <button class="action-tab" id="tab-repetitive" onclick="setActionMode('repetitive')">Repetitivo</button>
+          </div>
+          <div id="decision-mode-hint" style="font-size:.7rem;color:var(--smoke);font-style:italic;margin-bottom:6px;">Usa el chat para tomar decisiones. Consume tiempo.</div>
+          <div class="repetitive-menu" id="repetitive-menu">
+            <button class="rep-action" onclick="doRepetitiveAction('breathe')">
+              <span class="rep-action-icon">🌬️</span>
+              <div class="rep-action-info"><div class="rep-action-name">Respirar Ki</div><div class="rep-action-desc">Aliento de Quetzalcóatl - 1h</div></div>
+            </button>
+            <button class="rep-action" onclick="doRepetitiveAction('train')">
+              <span class="rep-action-icon">💪</span>
+              <div class="rep-action-info"><div class="rep-action-name">Entrenamiento</div><div class="rep-action-desc">Temple del Cuerpo - 2h</div></div>
+            </button>
+            <button class="rep-action" onclick="doRepetitiveAction('combat')">
+              <span class="rep-action-icon">⚔️</span>
+              <div class="rep-action-info"><div class="rep-action-name">Entrenamiento de Combate</div><div class="rep-action-desc">Mejora maestría - 2h</div></div>
+            </button>
+            <button class="rep-action" onclick="doRepetitiveAction('meditate')">
+              <span class="rep-action-icon">🧘</span>
+              <div class="rep-action-info"><div class="rep-action-name">Meditación</div><div class="rep-action-desc">Sinergia Vital - 1h</div></div>
+            </button>
+            <button class="rep-action" id="rep-creation" onclick="doRepetitiveAction('creation')">
+              <span class="rep-action-icon">🔨</span>
+              <div class="rep-action-info"><div class="rep-action-name">Creación</div><div class="rep-action-desc">Crear objetos - Variable</div></div>
+            </button>
+            <button class="rep-action" id="rep-market" onclick="doRepetitiveAction('market')">
+              <span class="rep-action-icon">🏪</span>
+              <div class="rep-action-info"><div class="rep-action-name">Mercado</div><div class="rep-action-desc">Visitar tiendas - 1h</div></div>
+            </button>
+            <button class="rep-action" onclick="doRepetitiveAction('rest')">
+              <span class="rep-action-icon">😴</span>
+              <div class="rep-action-info"><div class="rep-action-name">Descanso</div><div class="rep-action-desc">Recuperar HP y Ki - 4h</div></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <main class="game-main">
+      <div id="narrative-output">
+        <div class="aztec-sep" style="padding:16px 0 8px;">◆ — EL SENDERO COMIENZA — ◆</div>
+      </div>
+      <div class="typing-indicator" id="typing-ind">
+        <span style="color:var(--gold);">El Nahual narra</span><span class="typing-dots"></span>
+      </div>
+      <div class="game-input-area">
+        <textarea id="player-input" placeholder="¿Qué haces?" rows="1"
+          onkeydown="handleInputKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="btn-send" id="send-btn" onclick="sendMessage()">▶</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-stats">
+  <div class="modal-box"><div class="modal-header"><span class="modal-title">【 ESTADÍSTICAS 】</span><button class="modal-close" onclick="closeModal('modal-stats')">✕</button></div><div class="modal-body" id="stats-modal-body"></div></div>
+</div>
+<div class="modal-overlay" id="modal-inv">
+  <div class="modal-box"><div class="modal-header"><span class="modal-title">【 INVENTARIO 】</span><button class="modal-close" onclick="closeModal('modal-inv')">✕</button></div><div class="modal-body" id="inv-modal-body"></div></div>
+</div>
+<div class="modal-overlay" id="modal-skills">
+  <div class="modal-box"><div class="modal-header"><span class="modal-title">【 HABILIDADES 】</span><button class="modal-close" onclick="closeModal('modal-skills')">✕</button></div><div class="modal-body" id="skills-modal-body"></div></div>
+</div>
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal-box">
+    <div class="modal-header"><span class="modal-title">【 CONFIRMAR 】</span><button class="modal-close" onclick="closeModal('modal-confirm')">✕</button></div>
+    <div class="modal-body">
+      <p class="confirm-msg" id="confirm-msg"></p>
+      <div class="confirm-btns">
+        <button class="btn-cancel" onclick="closeModal('modal-confirm')">Cancelar</button>
+        <button class="btn-danger" id="confirm-ok-btn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLEEP WARNING MODAL -->
+<div class="modal-overlay" id="modal-sleep">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-header">
+      <span class="modal-title">【 AGOTAMIENTO 】</span>
+      <button class="modal-close" onclick="closeModal('modal-sleep')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.9rem;color:var(--parchment-dark);line-height:1.7;margin-bottom:16px;">
+        Has alcanzado tu límite de tiempo útil para hoy. Tu cuerpo y mente necesitan descanso.
+      </p>
+      <div style="background:rgba(255,152,0,.1);border:1px solid rgba(255,152,0,.3);padding:12px;margin-bottom:16px;">
+        <p style="font-size:.82rem;color:#FF9800;line-height:1.6;">
+          ⚠️ <strong>Advertencia:</strong> No dormir reduce la salud mental en 10 puntos. 
+          Si la salud mental está por debajo del 50% reduce todas las estadísticas en un 80%.
+        </p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn-primary" onclick="doSleep()" style="width:100%;">😴 Dormir y avanzar al siguiente día</button>
+        <button class="btn-secondary" onclick="skipSleep()" style="width:100%;border-color:var(--terracotta);color:var(--terracotta);">⚡ No dormir (-10 Mental)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEATH MODAL -->
+<div class="modal-overlay" id="modal-death">
+  <div class="modal-box" style="max-width:400px;background:rgba(20,10,5,.98);border-color:#C62828;">
+    <div class="modal-header" style="border-color:rgba(198,40,40,.3);">
+      <span class="modal-title" style="color:#EF5350;">【 MUERTE 】</span>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div style="font-size:3rem;margin-bottom:10px;">💀</div>
+      <p style="font-size:1rem;color:#EF5350;font-family:'Cinzel',serif;margin-bottom:8px;">Tu cultivador ha caído</p>
+      <p style="font-size:.85rem;color:var(--parchment-dark);line-height:1.6;margin-bottom:20px;">
+        Tu HP ha llegado a 0. El destino decidirá si tu espíritu puede regresar...
+      </p>
+      <div style="background:rgba(212,160,23,.08);border:1px solid rgba(212,160,23,.3);padding:16px;margin-bottom:16px;">
+        <p style="font-size:.78rem;color:var(--smoke);margin-bottom:10px;">Tira el dado del destino (1-20)</p>
+        <div class="dice-result" id="death-dice">?</div>
+        <p style="font-size:.75rem;color:var(--smoke);margin-top:8px;">19-20: Revives | 1-18: Muerte permanente</p>
+      </div>
+      <button class="btn-primary" id="btn-roll-death" onclick="rollDeathDice()" style="width:100%;">🎲 Tirar dado del destino</button>
+      <div id="death-result" style="margin-top:16px;display:none;">
+        <p id="death-result-text" style="font-size:.9rem;line-height:1.6;"></p>
+        <button class="btn-primary" id="btn-death-continue" onclick="handleDeathResult()" style="width:100%;margin-top:12px;"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="summary-toast"></div>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="modal-apikey">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <span class="modal-title">【 CONFIGURAR IA 】</span>
+      <button class="modal-close" onclick="closeModal('modal-apikey')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:16px;">
+        <p style="font-size:.88rem;color:var(--parchment-dark);line-height:1.6;margin-bottom:12px;">
+          Este juego usa <strong style="color:var(--gold-bright);">Google Gemini</strong> como narrador IA. 
+          Necesitas una API Key <strong style="color:var(--jade-bright);">GRATUITA</strong> de Google.
+        </p>
+        <div style="background:rgba(76,175,125,.1);border:1px solid rgba(76,175,125,.3);padding:12px;margin-bottom:14px;">
+          <p style="font-size:.82rem;color:var(--jade-bright);margin-bottom:8px;">📱 Pasos para obtener tu API Key gratis:</p>
+          <ol style="font-size:.78rem;color:var(--parchment-dark);line-height:1.7;padding-left:18px;">
+            <li>Ve a <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--gold-bright);text-decoration:underline;">aistudio.google.com/apikey</a></li>
+            <li>Inicia sesión con tu cuenta de Google</li>
+            <li>Haz clic en "Create API Key"</li>
+            <li>Copia la clave y pégala aquí abajo</li>
+          </ol>
+        </div>
+        <p style="font-size:.75rem;color:var(--smoke);font-style:italic;">
+          ✦ La API Key se guarda localmente en tu navegador. No la compartimos con nadie.
+        </p>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Tu API Key de Gemini</label>
+        <input type="password" class="field-input" id="apikey-input" placeholder="AIza..." autocomplete="off">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button class="btn-primary" onclick="submitApiKey()" style="flex:1;">✦ GUARDAR Y CONTINUAR ✦</button>
+      </div>
+      <div id="apikey-error" style="margin-top:10px;font-size:.8rem;color:var(--terracotta);display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  CONSTANTS & DATA
+// ══════════════════════════════════════════════════
+const MAX_SAVES = 5;
+const SAVE_PREFIX = 'nahual_save_';
+const CULTIVO_KD = [
+  {name:'Novato',kiPerLevel:5},{name:'Iniciado',kiPerLevel:8},
+  {name:'Guerrero Águila',kiPerLevel:12},{name:'Guerrero Jaguar',kiPerLevel:16},
+  {name:'Sacerdote de la Sangre',kiPerLevel:20},{name:'Guardián de los Cielos',kiPerLevel:25},
+  {name:'Portador del Sol',kiPerLevel:30},{name:'Señor del Inframundo',kiPerLevel:38},
+  {name:'Emplumado',kiPerLevel:48},{name:'Semidiós',kiPerLevel:70},{name:'Divino',kiPerLevel:120},
+];
+const BODY_KD  = ['Mortal','Fortalecido','de Jaguar','de Águila','de Guerrero','de Titán','de Coloso','de Gigante','de Héroe','Semidivino','Divino'];
+const SOUL_KD  = ['Neófito','Despierto','de Vidente','de Chamán','de Sacerdote','de Oráculo','de Espíritu','de Espectro','de Inmortal','Semidiós','Divino'];
+const ANIMAL_EMOJI = {Jaguar:'🐆',Águila:'🦅',Quetzal:'🦚',Serpiente:'🐍',Coyote:'🐺',Murciélago:'🦇'};
+const RELATION_OPTIONS = ['Amorosa','Cariñosa','Cercana','Cordial','Distante','Tensa','Conflictiva','Desconocida'];
+const ANIMAL_SKILLS = {
+  'Jaguar':   {id:'jaguar_claw', name:'Garra del Jaguar',level:1,mastery:0,tipo:'talento',description:'Canalizas la fuerza del jaguar en tus extremidades.',effect:'+20% fuerza física durante 30s.',cost:'5 Ki'},
+  'Águila':   {id:'eagle_eye',   name:'Ojo del Águila',level:1,mastery:0,tipo:'talento',description:'Percepción ampliada que detecta energías espirituales.',effect:'+25% percepción espiritual. Detectas cultivadores en 50m.',cost:'3 Ki/min'},
+  'Quetzal':  {id:'quetzal_wind',name:'Viento del Quetzal',level:1,mastery:0,tipo:'talento',description:'Manipulas corrientes de viento imbuidas de ki.',effect:'Proyectiles de viento con daño espiritual.',cost:'8 Ki'},
+  'Serpiente':{id:'serpent_venom',name:'Veneno Espiritual',level:1,mastery:0,tipo:'talento',description:'Infundes ki con veneno esencial de la serpiente cósmica.',effect:'Ataques envenenan espiritualmente al objetivo.',cost:'6 Ki'},
+  'Coyote':   {id:'coyote_trick',name:'Truco del Coyote',level:1,mastery:0,tipo:'talento',description:'Arte del engaño imbuido de ki astral.',effect:'Crea ilusiones menores. +20% negociaciones.',cost:'4 Ki'},
+  'Murciélago':{id:'bat_echoloc',name:'Ecolocalización Espiritual',level:1,mastery:0,tipo:'talento',description:'Percibes el mundo espiritual a través de ondas de ki.',effect:'+40% percepción en oscuridad.',cost:'2 Ki/min'},
+};
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+const FRESH_STATE = () => ({
+  char:{name:'',animal:'',backstory:''},
+  stats:{
+    cultivoLevel:1,cultivoXP:0,cultivoXPNext:100,cultivoKingdom:'Novato',
+    kiCurrent:10,kiMax:10,mentalCurrent:10,mentalMax:10,
+    bodyLevel:1,bodyXP:0,bodyXPNext:100,bodyKingdom:'Mortal',
+    soulLevel:1,soulXP:0,soulXPNext:100,soulKingdom:'Neófito',
+    money:0,
+    // New stats
+    hp:100,hpMax:100,
+    timeMinutes:0,timeUsableMinutes:960, // 16 hours * 60
+    day:1,
+    isDead:false
+  },
+  skills:[
+    {id:'sinergia',name:'Sinergia Vital de Quetzalcóatl',level:1,mastery:0,tipo:'habilidad',description:'Durante el sueño canalizas energía espiritual hacia quienes aprecias.',effect:'+5% velocidad de cultivo cercana.',cost:'2 Ki por hora'},
+    {id:'aliento',name:'Aliento de Quetzalcóatl',level:1,mastery:0,tipo:'habilidad',description:'Absorbes energía espiritual del aire eficientemente.',effect:'+15% absorción de ki.',cost:'Sin costo'},
+    {id:'temple',name:'Temple del Cuerpo',level:1,mastery:0,tipo:'habilidad',description:'Movimientos que fortalecen músculos, huesos y meridianos.',effect:'+10% capacidad corporal.',cost:'3 Ki por sesión'},
+    {id:'santuario',name:'Santuario Mental',level:1,mastery:0,tipo:'habilidad',description:'Tu refugio mental resiste influencias externas.',effect:'+15% resistencia mental.',cost:'1 Ki por minuto'},
+  ],
+  inventory:{weapons:[],armor:[],consumables:[],materials:[],misc:[]},
+  missions:[],achievements:[],
+  network:{family:[],allies:[],enemies:[],organizations:[]},
+  history:[],
+  savedAt: null,
+  // New unlocks system
+  unlockedActions:{
+    repetitiveActions:false,
+    creation:false,
+    market:false
+  },
+  knownBlueprints:[],
+  unlockedShops:[],
+  actionMode:'decision'
+});
+
+let G = FRESH_STATE();
+let currentSlot = null;
+let isGenerating = false;
+let selectedAnimal = '';
+let familyRowCount = 0;
+
+// ══════════════════════════════════════════════════
+//  API KEY STORAGE (must be defined early)
+// ══════════════════════════════════════════════════
+let GEMINI_API_KEY = localStorage.getItem('nahual_gemini_key') || '';
+
+function saveApiKey(key) {
+  GEMINI_API_KEY = key.trim();
+  localStorage.setItem('nahual_gemini_key', GEMINI_API_KEY);
+}
+
+function hasApiKey() {
+  return GEMINI_API_KEY && GEMINI_API_KEY.length > 10;
+}
+
+// ══════════════════════════════════════════════════
+//  SAVE / LOAD / DELETE (localStorage)
+// ══════════════════════════════════════════════════
+function allSaves() {
+  const saves = [];
+  for (let i = 1; i <= MAX_SAVES; i++) {
+    const raw = localStorage.getItem(SAVE_PREFIX + i);
+    saves.push(raw ? { slot: i, data: JSON.parse(raw) } : { slot: i, data: null });
+  }
+  return saves;
+}
+
+function saveToSlot(slot) {
+  G.savedAt = new Date().toISOString();
+  localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(G));
+  currentSlot = slot;
+}
+
+function loadFromSlot(slot) {
+  const raw = localStorage.getItem(SAVE_PREFIX + slot);
+  if (!raw) return false;
+  G = JSON.parse(raw);
+  currentSlot = slot;
+  return true;
+}
+
+function deleteSlot(slot) {
+  localStorage.removeItem(SAVE_PREFIX + slot);
+}
+
+function autosave() { if (currentSlot) saveToSlot(currentSlot); }
+
+// ══════════════════════════════════════════════════
+//  SAVES SCREEN
+// ══════════════════════════════════════════════════
+function renderSavesScreen() {
+  const saves = allSaves();
+  const usedCount = saves.filter(s => s.data !== null).length;
+  const grid = document.getElementById('saves-grid');
+  grid.innerHTML = '';
+
+  saves.forEach(({ slot, data }) => {
+    const el = document.createElement('div');
+    el.className = 'save-slot' + (data ? '' : ' save-slot-empty');
+
+    if (data) {
+      const s = data.stats;
+      const ts = data.savedAt ? new Date(data.savedAt).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : 'Sin fecha';
+      el.innerHTML = `
+        <div class="save-slot-inner">
+          <div class="save-slot-num">${slot}</div>
+          <div class="save-slot-info">
+            <div class="save-slot-name">${data.char.name}</div>
+            <div class="save-slot-meta">Nv.${s.cultivoLevel} · ${s.cultivoKingdom} · ${ts}</div>
+          </div>
+          <div class="save-slot-animal">${ANIMAL_EMOJI[data.char.animal]||'🌀'}</div>
+        </div>
+        <div class="save-slot-actions">
+          <button class="btn-load" onclick="confirmLoad(${slot})">▶ Cargar</button>
+          <button class="btn-delete" onclick="confirmDelete(${slot})">🗑 Eliminar</button>
+        </div>`;
+    } else {
+      el.innerHTML = `
+        <div class="save-slot-new-btn">
+          <span class="save-slot-num">${slot}</span>
+          <span class="plus">＋</span>
+          <span>Nueva Partida</span>
+        </div>`;
+      el.onclick = () => openNewGame(slot);
+    }
+    grid.appendChild(el);
+  });
+
+  document.getElementById('saves-maxnote').textContent =
+    usedCount >= MAX_SAVES ? `Máximo de ${MAX_SAVES} partidas alcanzado. Elimina una para crear otra.` :
+    `${usedCount} de ${MAX_SAVES} ranuras usadas`;
+
+  // Update API status
+  const apiStatus = document.getElementById('api-status');
+  const apiBtn = document.getElementById('btn-config-api');
+  if (hasApiKey()) {
+    apiStatus.innerHTML = '<span style="color:var(--jade-bright);">✓ API Key configurada</span>';
+    apiBtn.innerHTML = '⚙ Cambiar API Key';
+  } else {
+    apiStatus.innerHTML = '<span style="color:var(--terracotta);">✗ API Key no configurada</span>';
+    apiBtn.innerHTML = '⚙ Configurar API Key (Requerido)';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  CONFIRM HELPER
+// ══════════════════════════════════════════════════
+function showConfirm(msg, onOk) {
+  document.getElementById('confirm-msg').innerHTML = msg;
+  const btn = document.getElementById('confirm-ok-btn');
+  btn.onclick = () => { closeModal('modal-confirm'); onOk(); };
+  openModal('modal-confirm');
+}
+function confirmLoad(slot) {
+  showConfirm(`¿Cargar la partida del espacio <strong>${slot}</strong>? El progreso actual no guardado se perderá.`, () => loadGame(slot));
+}
+function confirmDelete(slot) {
+  const raw = localStorage.getItem(SAVE_PREFIX + slot);
+  if (!raw) return;
+  const name = JSON.parse(raw).char.name;
+  showConfirm(`¿Eliminar permanentemente la partida de <strong>${name}</strong>? Esta acción no se puede deshacer.`, () => {
+    deleteSlot(slot); renderSavesScreen(); showToast('Partida eliminada.');
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  SCREEN TRANSITIONS
+// ══════════════════════════════════════════════════
+function showScreen(name) {
+  if (name === 'saves') renderSavesScreen();
+  const current = document.querySelector('.screen.active');
+  const next = document.getElementById('screen-' + name);
+  if (!next || next === current) return;
+  if (current) {
+    current.classList.remove('visible');
+    setTimeout(() => {
+      current.classList.remove('active');
+      next.classList.add('active');
+      requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add('visible')));
+    }, 500);
+  } else {
+    next.classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add('visible')));
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  NEW GAME FLOW
+// ══════════════════════════════════════════════════
+let pendingSlot = null;
+function openNewGame(slot) {
+  pendingSlot = slot;
+  selectedAnimal = '';
+  familyRowCount = 0;
+  document.getElementById('char-name').value = '';
+  document.getElementById('char-backstory').value = '';
+  document.getElementById('family-list').innerHTML = '<div class="family-empty" id="family-empty-hint">No has añadido familiares.</div>';
+  document.querySelectorAll('.animal-card').forEach(c => c.classList.remove('selected'));
+  showScreen('creation');
+}
+
+async function startGame() {
+  const name = document.getElementById('char-name').value.trim();
+  if (!name) { alert('Por favor ingresa un nombre.'); return; }
+  if (!selectedAnimal) { alert('Selecciona un espíritu animal.'); return; }
+  G = FRESH_STATE();
+  G.char.name = name; G.char.animal = selectedAnimal;
+  G.char.backstory = document.getElementById('char-backstory').value.trim();
+  G.network.family = getFamilyFromForm();
+  if (ANIMAL_SKILLS[selectedAnimal]) G.skills.push({ ...ANIMAL_SKILLS[selectedAnimal] });
+  currentSlot = pendingSlot;
+  saveToSlot(currentSlot);
+  document.getElementById('narrative-output').innerHTML = '<div class="aztec-sep" style="padding:16px 0 8px;">◆ — EL SENDERO COMIENZA — ◆</div>';
+  showScreen('game'); updateUI(); await generateIntro();
+}
+
+function loadGame(slot) {
+  if (!loadFromSlot(slot)) { showToast('No se encontró la partida.'); return; }
+  const out = document.getElementById('narrative-output');
+  out.innerHTML = '<div class="aztec-sep" style="padding:16px 0 8px;">◆ — EL SENDERO CONTINÚA — ◆</div>';
+  G.history.slice(-6).forEach(msg => {
+    if (msg.role === 'user') appendMsg('player', msg.content);
+    else renderParsed(parseAI(msg.content), true);
+  });
+  showScreen('game'); updateUI();
+  showToast('✦ Bienvenido de vuelta, ' + G.char.name + '.');
+}
+
+function exitToSaves() {
+  autosave();
+  showToast('Partida guardada.');
+  setTimeout(() => showScreen('saves'), 600);
+}
+
+// ══════════════════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════════════════
+function toggleSidebar() {
+  const sb = document.getElementById('game-sidebar');
+  const ov = document.getElementById('sidebar-overlay');
+  const open = sb.classList.toggle('open');
+  ov.classList.toggle('open', open);
+}
+function closeSidebar() {
+  document.getElementById('game-sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════════
+//  HEADER POPUP MENU
+// ══════════════════════════════════════════════════
+function toggleHeaderMenu() {
+  const popup = document.getElementById('header-popup');
+  popup.classList.toggle('open');
+}
+function closeHeaderMenu() {
+  document.getElementById('header-popup').classList.remove('open');
+}
+// Close header menu when clicking outside
+document.addEventListener('click', (e) => {
+  const popup = document.getElementById('header-popup');
+  const btn = document.querySelector('.btn-menu-right');
+  if (popup && btn && !popup.contains(e.target) && !btn.contains(e.target)) {
+    popup.classList.remove('open');
+  }
+});
+
+// ══════════════════════════════════════════════════
+//  TIME & DAY SYSTEM
+// ══════════════════════════════════════════════════
+function addTime(minutes) {
+  const s = G.stats;
+  s.timeMinutes += minutes;
+  
+  // Check if exceeded usable time
+  if (s.timeMinutes >= s.timeUsableMinutes) {
+    showSleepWarning();
+  }
+  
+  updateUI();
+}
+
+function showSleepWarning() {
+  openModal('modal-sleep');
+}
+
+function doSleep() {
+  closeModal('modal-sleep');
+  advanceDay();
+  // Recover some HP and Ki when sleeping
+  const s = G.stats;
+  s.hp = Math.min(s.hpMax, s.hp + Math.floor(s.hpMax * 0.3));
+  s.kiCurrent = Math.min(s.kiMax, s.kiCurrent + Math.floor(s.kiMax * 0.5));
+  s.mentalCurrent = Math.min(s.mentalMax, s.mentalCurrent + Math.floor(s.mentalMax * 0.2));
+  appendMsg('notif', `😴 Descansaste bien. Recuperaste HP, Ki y salud mental. Es el <strong>Día ${s.day}</strong>.`);
+  updateUI();
+}
+
+function skipSleep() {
+  closeModal('modal-sleep');
+  const s = G.stats;
+  s.mentalCurrent = Math.max(0, s.mentalCurrent - 10);
+  appendMsg('system', '⚠️ Decidiste no dormir. Tu salud mental se redujo en 10 puntos.');
+  // Allow continuing but time stays at max
+  s.timeMinutes = s.timeUsableMinutes;
+  checkMentalDebuff();
+  updateUI();
+}
+
+function advanceDay() {
+  const s = G.stats;
+  s.day++;
+  s.timeMinutes = 0;
+  // Reduce usable time by 2 hours each day (but minimum 8 hours)
+  s.timeUsableMinutes = Math.max(480, s.timeUsableMinutes - 120);
+}
+
+function checkMentalDebuff() {
+  const s = G.stats;
+  const mentalPercent = s.mentalCurrent / s.mentalMax;
+  const warning = document.getElementById('mental-warning-container');
+  if (mentalPercent < 0.5) {
+    warning.innerHTML = '<div class="mental-warning">⚠️ Mental bajo 50%: Stats -80%</div>';
+  } else {
+    warning.innerHTML = '';
+  }
+}
+
+function getEffectiveStat(baseStat) {
+  const s = G.stats;
+  const mentalPercent = s.mentalCurrent / s.mentalMax;
+  if (mentalPercent < 0.5) {
+    return Math.floor(baseStat * 0.2); // 80% reduction
+  }
+  return baseStat;
+}
+
+// ══════════════════════════════════════════════════
+//  HP & DEATH SYSTEM
+// ══════════════════════════════════════════════════
+function damageHP(amount) {
+  const s = G.stats;
+  s.hp = Math.max(0, s.hp - amount);
+  if (s.hp <= 0 && !s.isDead) {
+    s.isDead = true;
+    triggerDeath();
+  }
+  updateUI();
+}
+
+function healHP(amount) {
+  const s = G.stats;
+  s.hp = Math.min(s.hpMax, s.hp + amount);
+  updateUI();
+}
+
+function triggerDeath() {
+  document.getElementById('death-dice').textContent = '?';
+  document.getElementById('death-dice').classList.remove('dice-rolling');
+  document.getElementById('btn-roll-death').style.display = 'block';
+  document.getElementById('death-result').style.display = 'none';
+  openModal('modal-death');
+}
+
+let deathRollResult = 0;
+function rollDeathDice() {
+  const diceEl = document.getElementById('death-dice');
+  const btnRoll = document.getElementById('btn-roll-death');
+  
+  btnRoll.style.display = 'none';
+  diceEl.classList.add('dice-rolling');
+  
+  // Animate dice roll
+  let rolls = 0;
+  const maxRolls = 15;
+  const rollInterval = setInterval(() => {
+    diceEl.textContent = Math.floor(Math.random() * 20) + 1;
+    rolls++;
+    if (rolls >= maxRolls) {
+      clearInterval(rollInterval);
+      deathRollResult = rollD20();
+      diceEl.textContent = deathRollResult;
+      diceEl.classList.remove('dice-rolling');
+      showDeathResult();
+    }
+  }, 100);
+}
+
+function showDeathResult() {
+  const resultDiv = document.getElementById('death-result');
+  const resultText = document.getElementById('death-result-text');
+  const continueBtn = document.getElementById('btn-death-continue');
+  
+  resultDiv.style.display = 'block';
+  
+  if (deathRollResult >= 19) {
+    resultText.innerHTML = `<span style="color:var(--gold-bright);">✨ ¡Milagro! Tu espíritu ${G.char.animal} te ha traído de vuelta.</span>`;
+    resultText.style.color = 'var(--gold-bright)';
+    continueBtn.textContent = '✦ Regresar a la vida';
+    continueBtn.style.background = 'linear-gradient(135deg, var(--jade), var(--jade-bright))';
+  } else {
+    resultText.innerHTML = `<span style="color:#EF5350;">El destino ha sellado tu fin. Tu sendero termina aquí.</span>`;
+    continueBtn.textContent = '💀 Aceptar la muerte';
+    continueBtn.style.background = 'linear-gradient(135deg, #C62828, #EF5350)';
+  }
+}
+
+function handleDeathResult() {
+  closeModal('modal-death');
+  
+  if (deathRollResult >= 19) {
+    // Revive with 10% HP
+    G.stats.isDead = false;
+    G.stats.hp = Math.floor(G.stats.hpMax * 0.1);
+    appendMsg('notif', `✨ ¡Has regresado de la muerte! Tu espíritu ${G.char.animal} te salvó. HP: ${G.stats.hp}/${G.stats.hpMax}`);
+    updateUI();
+  } else {
+    // Permanent death - return to saves
+    appendMsg('system', '💀 Tu cultivador ha muerto permanentemente.');
+    setTimeout(() => {
+      deleteSlot(currentSlot);
+      showScreen('saves');
+    }, 2000);
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  ACTION MODES
+// ══════════════════════════════════════════════════
+function setActionMode(mode) {
+  G.actionMode = mode;
+  document.getElementById('tab-decision').classList.toggle('active', mode === 'decision');
+  document.getElementById('tab-repetitive').classList.toggle('active', mode === 'repetitive');
+  document.getElementById('decision-mode-hint').style.display = mode === 'decision' ? 'block' : 'none';
+  document.getElementById('repetitive-menu').classList.toggle('open', mode === 'repetitive');
+  
+  updateRepetitiveActionsUI();
+}
+
+function updateRepetitiveActionsUI() {
+  const creationBtn = document.getElementById('rep-creation');
+  const marketBtn = document.getElementById('rep-market');
+  
+  if (!G.unlockedActions.creation) {
+    creationBtn.classList.add('locked');
+    creationBtn.querySelector('.rep-action-desc').textContent = '🔒 Bloqueado';
+  } else {
+    creationBtn.classList.remove('locked');
+    creationBtn.querySelector('.rep-action-desc').textContent = 'Crear objetos - Variable';
+  }
+  
+  if (!G.unlockedActions.market) {
+    marketBtn.classList.add('locked');
+    marketBtn.querySelector('.rep-action-desc').textContent = '🔒 Bloqueado';
+  } else {
+    marketBtn.classList.remove('locked');
+    marketBtn.querySelector('.rep-action-desc').textContent = 'Visitar tiendas - 1h';
+  }
+}
+
+async function doRepetitiveAction(action) {
+  if (isGenerating) return;
+  
+  // Check if action is locked
+  if (action === 'creation' && !G.unlockedActions.creation) {
+    showToast('🔒 Creación aún no desbloqueada');
+    return;
+  }
+  if (action === 'market' && !G.unlockedActions.market) {
+    showToast('🔒 Mercado aún no desbloqueado');
+    return;
+  }
+  
+  const s = G.stats;
+  let timeRequired = 60; // Default 1 hour
+  let kiCost = 0;
+  let result = '';
+  
+  switch(action) {
+    case 'breathe':
+      timeRequired = 60;
+      kiCost = 0;
+      s.kiCurrent = Math.min(s.kiMax, s.kiCurrent + Math.floor(s.kiMax * 0.15));
+      s.cultivoXP += 5;
+      result = '🌬️ Practicaste Aliento de Quetzalcóatl. Ki +15%, Cultivo XP +5.';
+      break;
+    case 'train':
+      timeRequired = 120;
+      kiCost = 3;
+      if (s.kiCurrent < kiCost) { showToast('Ki insuficiente'); return; }
+      s.kiCurrent -= kiCost;
+      s.bodyXP += 10;
+      result = '💪 Entrenaste con Temple del Cuerpo. Cuerpo XP +10.';
+      break;
+    case 'combat':
+      timeRequired = 120;
+      kiCost = 5;
+      if (s.kiCurrent < kiCost) { showToast('Ki insuficiente'); return; }
+      s.kiCurrent -= kiCost;
+      // Increase combat skill mastery
+      const combatSkill = G.skills.find(sk => sk.tipo === 'talento');
+      if (combatSkill) {
+        combatSkill.mastery = Math.min(100, combatSkill.mastery + 2);
+        result = `⚔️ Entrenamiento de combate completado. ${combatSkill.name} maestría +2%.`;
+      } else {
+        result = '⚔️ Entrenamiento de combate completado.';
+      }
+      break;
+    case 'meditate':
+      timeRequired = 60;
+      kiCost = 2;
+      if (s.kiCurrent < kiCost) { showToast('Ki insuficiente'); return; }
+      s.kiCurrent -= kiCost;
+      s.soulXP += 8;
+      s.mentalCurrent = Math.min(s.mentalMax, s.mentalCurrent + 3);
+      result = '🧘 Meditaste con Sinergia Vital. Alma XP +8, Mental +3.';
+      break;
+    case 'creation':
+      showToast('Sistema de creación próximamente...');
+      return;
+    case 'market':
+      showToast('Sistema de mercado próximamente...');
+      return;
+    case 'rest':
+      timeRequired = 240;
+      s.hp = Math.min(s.hpMax, s.hp + Math.floor(s.hpMax * 0.2));
+      s.kiCurrent = Math.min(s.kiMax, s.kiCurrent + Math.floor(s.kiMax * 0.3));
+      result = '😴 Descansaste. HP +20%, Ki +30%.';
+      break;
+  }
+  
+  // Check if enough time
+  if (s.timeMinutes + timeRequired > s.timeUsableMinutes) {
+    showSleepWarning();
+    return;
+  }
+  
+  // Apply time cost
+  addTime(timeRequired);
+  
+  // Check for level ups
+  while (s.bodyXP >= s.bodyXPNext) {
+    s.bodyXP -= s.bodyXPNext;
+    s.bodyLevel++;
+    s.bodyXPNext = Math.round(s.bodyXPNext * 1.15);
+    result += ` ¡Cuerpo subió a nivel ${s.bodyLevel}!`;
+  }
+  while (s.soulXP >= s.soulXPNext) {
+    s.soulXP -= s.soulXPNext;
+    s.soulLevel++;
+    s.soulXPNext = Math.round(s.soulXPNext * 1.15);
+    result += ` ¡Alma subió a nivel ${s.soulLevel}!`;
+  }
+  while (s.cultivoXP >= s.cultivoXPNext) {
+    s.cultivoXP -= s.cultivoXPNext;
+    s.cultivoLevel++;
+    s.cultivoXPNext = Math.round(s.cultivoXPNext * 1.15);
+    const kd = getKD(s.cultivoLevel, CULTIVO_KD);
+    s.kiMax += kd.kiPerLevel;
+    result += ` ¡Cultivo subió a nivel ${s.cultivoLevel}!`;
+  }
+  
+  appendMsg('notif', result);
+  closeSidebar();
+  updateUI();
+}
+
+// ══════════════════════════════════════════════════
+//  UNLOCK SYSTEM
+// ══════════════════════════════════════════════════
+function checkUnlocks(text) {
+  const lowerText = text.toLowerCase();
+  
+  // Check for repetitive actions unlock
+  if (!G.unlockedActions.repetitiveActions) {
+    const trainKeywords = ['entrenar', 'entrenamiento', 'practicar', 'respirar ki', 'meditar'];
+    if (trainKeywords.some(kw => lowerText.includes(kw))) {
+      G.unlockedActions.repetitiveActions = true;
+      appendMsg('notif', '🔓 <strong>Desbloqueado:</strong> Acciones Repetitivas. Ahora puedes entrenar de forma automática desde el panel lateral.');
+    }
+  }
+  
+  // Check for creation unlock
+  if (!G.unlockedActions.creation) {
+    const creationKeywords = ['crear', 'creación', 'forjar', 'crafting', 'blueprint', 'plano', 'fabricar', 'construir'];
+    if (creationKeywords.some(kw => lowerText.includes(kw))) {
+      G.unlockedActions.creation = true;
+      appendMsg('notif', '🔓 <strong>Desbloqueado:</strong> Sistema de Creación. Ahora puedes crear objetos desde las Acciones Repetitivas.');
+      updateRepetitiveActionsUI();
+    }
+  }
+  
+  // Check for market unlock
+  if (!G.unlockedActions.market) {
+    const marketKeywords = ['tienda', 'mercado', 'comercio', 'comprar', 'vender', 'negocio', 'merchant'];
+    if (marketKeywords.some(kw => lowerText.includes(kw))) {
+      G.unlockedActions.market = true;
+      appendMsg('notif', '🔓 <strong>Desbloqueado:</strong> Sistema de Mercado. Ahora puedes visitar tiendas desde las Acciones Repetitivas.');
+      updateRepetitiveActionsUI();
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  FAMILY BUILDER
+// ══════════════════════════════════════════════════
+function addFamilyRow() {
+  const hint = document.getElementById('family-empty-hint');
+  if (hint) hint.style.display = 'none';
+  familyRowCount++;
+  const id = 'frow-' + familyRowCount;
+  const row = document.createElement('div');
+  row.className = 'family-member-row'; row.id = id;
+  row.innerHTML = `
+    <button class="btn-remove-member" onclick="removeFamilyRow('${id}')">✕</button>
+    <div class="family-field-label">Rol</div>
+    <input type="text" placeholder="Ej: Madre, Padre, Hermano..." maxlength="20">
+    <div class="family-field-label">Nombre</div>
+    <input type="text" placeholder="Nombre del familiar" maxlength="25">
+    <div class="family-field-label">Relación</div>
+    <select>${RELATION_OPTIONS.map(r=>`<option>${r}</option>`).join('')}</select>`;
+  document.getElementById('family-list').appendChild(row);
+}
+function removeFamilyRow(id) {
+  const el = document.getElementById(id); if (el) el.remove();
+  if (!document.querySelector('.family-member-row')) {
+    const hint = document.getElementById('family-empty-hint');
+    if (hint) hint.style.display = '';
+  }
+}
+function getFamilyFromForm() {
+  return [...document.querySelectorAll('.family-member-row')].map(row => {
+    const inp = row.querySelectorAll('input');
+    const sel = row.querySelector('select');
+    return { role: inp[0].value.trim()||'?', name: inp[1].value.trim()||'?', relation: sel?.value||'Desconocida', level:1, kingdom:'Desconocido' };
+  }).filter(f => f.name !== '?');
+}
+
+function selectAnimal(el) {
+  document.querySelectorAll('.animal-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected'); selectedAnimal = el.dataset.animal;
+}
+
+// ══════════════════════════════════════════════════
+//  UI UPDATE
+// ══════════════════════════════════════════════════
+function getKD(level, arr) { return arr[Math.min(Math.floor((level-1)/10), arr.length-1)]; }
+
+function updateUI() {
+  const s = G.stats;
+  
+  // Ensure new stats exist (migration for old saves)
+  if (s.hp === undefined) s.hp = 100;
+  if (s.hpMax === undefined) s.hpMax = 100;
+  if (s.timeMinutes === undefined) s.timeMinutes = 0;
+  if (s.timeUsableMinutes === undefined) s.timeUsableMinutes = 960;
+  if (s.day === undefined) s.day = 1;
+  if (s.isDead === undefined) s.isDead = false;
+  if (G.unlockedActions === undefined) G.unlockedActions = { repetitiveActions: false, creation: false, market: false };
+  if (G.actionMode === undefined) G.actionMode = 'decision';
+  
+  document.getElementById('hdr-name').textContent = G.char.name;
+  document.getElementById('hdr-level').textContent = 'Nv. ' + s.cultivoLevel;
+  
+  // HP bar
+  const hpp = s.hp/s.hpMax*100;
+  document.getElementById('hdr-hp-bar').style.width = hpp + '%';
+  document.getElementById('hdr-hp').textContent = Math.round(s.hp)+'/'+Math.round(s.hpMax);
+  document.getElementById('sb-hp').textContent = Math.round(s.hp)+'/'+Math.round(s.hpMax);
+  document.getElementById('sb-hp-bar').style.width = hpp + '%';
+  
+  // Time bar
+  const timeHours = Math.floor(s.timeMinutes / 60);
+  const usableHours = Math.floor(s.timeUsableMinutes / 60);
+  const tp = s.timeMinutes / s.timeUsableMinutes * 100;
+  document.getElementById('hdr-time-bar').style.width = Math.min(tp, 100) + '%';
+  document.getElementById('hdr-time').textContent = timeHours + 'h';
+  document.getElementById('sb-time').textContent = timeHours + 'h / ' + usableHours + 'h';
+  document.getElementById('sb-time-bar').style.width = Math.min(tp, 100) + '%';
+  
+  // Day
+  document.getElementById('hdr-day').textContent = 'Día ' + s.day;
+  document.getElementById('sb-day').textContent = s.day;
+  
+  // Ki and Mental
+  const kp = s.kiCurrent/s.kiMax*100, mp = s.mentalCurrent/s.mentalMax*100;
+  document.getElementById('hdr-ki-bar').style.width = kp + '%';
+  document.getElementById('hdr-mental-bar').style.width = mp + '%';
+  document.getElementById('hdr-ki').textContent = Math.round(s.kiCurrent)+'/'+Math.round(s.kiMax);
+  document.getElementById('hdr-mental').textContent = Math.round(s.mentalCurrent)+'/'+Math.round(s.mentalMax);
+  
+  s.cultivoKingdom = getKD(s.cultivoLevel, CULTIVO_KD).name;
+  s.bodyKingdom    = getKD(s.bodyLevel,    BODY_KD);
+  s.soulKingdom    = getKD(s.soulLevel,    SOUL_KD);
+  document.getElementById('sb-level').textContent = s.cultivoLevel;
+  document.getElementById('sb-cultivo-kingdom').textContent = s.cultivoKingdom;
+  document.getElementById('sb-cultivo-bar').style.width = s.cultivoXP/s.cultivoXPNext*100 + '%';
+  document.getElementById('sb-ki').textContent = Math.round(s.kiCurrent)+'/'+Math.round(s.kiMax);
+  document.getElementById('sb-ki-bar').style.width = kp + '%';
+  document.getElementById('sb-mental').textContent = Math.round(s.mentalCurrent)+'/'+Math.round(s.mentalMax);
+  document.getElementById('sb-mental-bar').style.width = mp + '%';
+  document.getElementById('sb-body-val').textContent = 'Nv.'+s.bodyLevel+' '+s.bodyKingdom;
+  document.getElementById('sb-body-bar').style.width = s.bodyXP/s.bodyXPNext*100 + '%';
+  document.getElementById('sb-soul-val').textContent = 'Nv.'+s.soulLevel+' '+s.soulKingdom;
+  document.getElementById('sb-soul-bar').style.width = s.soulXP/s.soulXPNext*100 + '%';
+  document.getElementById('sb-money').textContent = '$'+s.money.toLocaleString();
+  
+  // Mental debuff warning
+  checkMentalDebuff();
+  
+  // Update action mode UI
+  setActionMode(G.actionMode || 'decision');
+  
+  // skills sidebar
+  const se = document.getElementById('sb-skills-list'); se.innerHTML = '';
+  G.skills.slice(0,3).forEach(sk => {
+    const d = document.createElement('div'); d.className = 'skill-row';
+    d.innerHTML = `<div class="skill-row-name">${sk.name}</div><div class="skill-row-sub">Nv.${sk.level} · ${sk.mastery}% maestría</div>`;
+    d.onclick = () => openModal('modal-skills'); se.appendChild(d);
+  });
+  // missions sidebar
+  const me = document.getElementById('sb-missions-list');
+  me.innerHTML = G.missions.length === 0
+    ? '<div class="inv-empty">Sin misiones activas</div>'
+    : G.missions.slice(0,3).map(m=>`<div class="mission-row"><div class="mission-row-name">${m.name}</div><div style="color:var(--smoke);font-size:.7rem;">${m.objective||''}</div></div>`).join('');
+  autosave();
+}
+
+// ══════════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════════
+function openModal(id) {
+  if (id==='modal-stats')  renderStatsModal();
+  if (id==='modal-inv')    renderInvModal();
+  if (id==='modal-skills') renderSkillsModal();
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target===m) m.classList.remove('open'); }));
+
+function renderStatsModal() {
+  const s = G.stats, b = document.getElementById('stats-modal-body');
+  const timeH = Math.floor(s.timeMinutes/60), usableH = Math.floor(s.timeUsableMinutes/60);
+  const mentalPct = s.mentalCurrent/s.mentalMax;
+  const mentalWarning = mentalPct < 0.5 ? '<div style="font-size:.7rem;color:#FF9800;margin-top:3px;">⚠️ Debilitado: -80% stats</div>' : '';
+  
+  b.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card" style="border-color:rgba(198,40,40,.3);"><div class="stat-card-title" style="color:#EF5350;">HP</div><div class="stat-level-big" style="color:#EF5350;">${Math.round(s.hp)}<span style="font-size:.9rem;color:var(--smoke);">/${Math.round(s.hpMax)}</span></div><div class="bar-full" style="margin-top:7px;"><div class="bar-fill hp" style="width:${s.hp/s.hpMax*100}%"></div></div></div>
+      <div class="stat-card" style="border-color:rgba(79,195,247,.3);"><div class="stat-card-title" style="color:#4FC3F7;">Tiempo</div><div class="stat-level-big" style="color:#4FC3F7;">${timeH}h<span style="font-size:.9rem;color:var(--smoke);">/${usableH}h</span></div><div class="stat-kingdom">Día ${s.day}</div><div class="bar-full" style="margin-top:7px;"><div class="bar-fill time" style="width:${Math.min(s.timeMinutes/s.timeUsableMinutes*100,100)}%"></div></div></div>
+      <div class="stat-card"><div class="stat-card-title">Cultivo</div><div class="stat-level-big">Nv. ${s.cultivoLevel}</div><div class="stat-kingdom">${s.cultivoKingdom}</div><div class="bar-full" style="margin-top:7px;"><div class="bar-fill xp" style="width:${s.cultivoXP/s.cultivoXPNext*100}%"></div></div><div style="font-size:.72rem;color:var(--smoke);margin-top:2px;">XP: ${s.cultivoXP}/${s.cultivoXPNext}</div></div>
+      <div class="stat-card"><div class="stat-card-title">Ki</div><div class="stat-level-big">${Math.round(s.kiCurrent)}<span style="font-size:.9rem;color:var(--smoke);">/${Math.round(s.kiMax)}</span></div><div class="bar-full" style="margin-top:7px;"><div class="bar-fill ki" style="width:${s.kiCurrent/s.kiMax*100}%"></div></div></div>
+      <div class="stat-card"><div class="stat-card-title">Mental</div><div class="stat-level-big">${Math.round(s.mentalCurrent)}<span style="font-size:.9rem;color:var(--smoke);">/${Math.round(s.mentalMax)}</span></div><div class="bar-full" style="margin-top:7px;"><div class="bar-fill mental" style="width:${s.mentalCurrent/s.mentalMax*100}%"></div></div>${mentalWarning}</div>
+      <div class="stat-card"><div class="stat-card-title">Cuerpo</div><div class="stat-level-big">Nv. ${s.bodyLevel}</div><div class="stat-kingdom">${s.bodyKingdom}</div><div class="bar-full" style="margin-top:7px;"><div class="bar-fill body-xp" style="width:${s.bodyXP/s.bodyXPNext*100}%"></div></div></div>
+      <div class="stat-card"><div class="stat-card-title">Alma</div><div class="stat-level-big">Nv. ${s.soulLevel}</div><div class="stat-kingdom">${s.soulKingdom}</div><div class="bar-full" style="margin-top:7px;"><div class="bar-fill soul-xp" style="width:${s.soulXP/s.soulXPNext*100}%"></div></div></div>
+      <div class="stat-card"><div class="stat-card-title">Espíritu</div><div style="font-size:1.8rem;margin:3px 0;">${ANIMAL_EMOJI[G.char.animal]||'🌀'}</div><div class="stat-kingdom">${G.char.animal}</div><div style="font-size:.72rem;color:var(--smoke);margin-top:3px;">$${s.money.toLocaleString()}</div></div>
+    </div>
+    ${G.achievements.length>0?`<div style="margin-top:12px;"><div style="font-family:'Cinzel',serif;font-size:.7rem;color:var(--gold);text-transform:uppercase;letter-spacing:.16em;margin-bottom:9px;padding-bottom:3px;border-bottom:1px solid rgba(212,160,23,.2);">Logros</div>${G.achievements.map(a=>`<div style="padding:7px 10px;border-left:2px solid var(--gold);margin-bottom:5px;background:rgba(212,160,23,.04);"><div style="font-family:'Cinzel',serif;font-size:.74rem;color:var(--gold-bright);">✦ ${a.title}</div><div style="font-size:.8rem;color:var(--parchment-dark);margin-top:2px;">${a.description}</div>${a.reward?`<div style="font-size:.73rem;color:var(--jade-bright);">Recompensa: ${a.reward}</div>`:''}</div>`).join('')}</div>`:''}
+    ${G.network.family.length>0?`<div style="margin-top:12px;"><div style="font-family:'Cinzel',serif;font-size:.7rem;color:var(--gold);text-transform:uppercase;letter-spacing:.16em;margin-bottom:9px;padding-bottom:3px;border-bottom:1px solid rgba(212,160,23,.2);">Familia</div>${G.network.family.map(f=>`<div class="family-card"><div class="family-card-name">${f.role} — ${f.name}</div><div style="color:var(--smoke);font-size:.77rem;">Relación: ${f.relation} · ${f.kingdom} Nv.${f.level}</div></div>`).join('')}</div>`:''}
+    ${G.network.allies.length>0?`<div style="margin-top:12px;"><div style="font-family:'Cinzel',serif;font-size:.7rem;color:var(--gold);text-transform:uppercase;letter-spacing:.16em;margin-bottom:9px;padding-bottom:3px;border-bottom:1px solid rgba(212,160,23,.2);">Aliados</div>${G.network.allies.map(a=>`<div class="family-card"><div class="family-card-name">${a.name}</div><div style="color:var(--smoke);font-size:.77rem;">${a.role||''} · Nv.${a.level||1}</div></div>`).join('')}</div>`:''}`;
+}
+function renderInvModal() {
+  const inv = G.inventory, b = document.getElementById('inv-modal-body');
+  const cat = (title,items) => `<div style="margin-bottom:14px;"><div class="inv-cat-title">${title}</div>${items.length===0?'<div class="inv-empty">Vacío</div>':items.map(it=>`<div class="inv-item grade-${it.grade.replace(/[^A-Z]/g,'')}"><span class="inv-grade">[${it.grade}]</span><span>${it.name}</span><span style="color:var(--smoke);font-size:.74rem;flex:1;text-align:right;">${it.desc}</span></div>`).join('')}</div>`;
+  b.innerHTML = `<div style="font-size:.8rem;color:var(--smoke);margin-bottom:12px;">Dinero: <span style="color:var(--gold-bright);">$${G.stats.money.toLocaleString()}</span></div>${cat('⚔ ARMAS',inv.weapons)}${cat('🛡 ARMADURAS',inv.armor)}${cat('⚗ CONSUMIBLES',inv.consumables)}${cat('🧱 MATERIALES',inv.materials)}${cat('📦 MISCELÁNEOS',inv.misc)}`;
+}
+function renderSkillsModal() {
+  document.getElementById('skills-modal-body').innerHTML = G.skills.map(sk => `
+    <div class="skill-card">
+      <div class="skill-card-header"><div class="skill-card-name">${sk.name}</div><div class="skill-card-meta">[${sk.tipo}] Nv.${sk.level}</div></div>
+      <div style="margin-bottom:5px;"><div style="display:flex;justify-content:space-between;font-size:.7rem;margin-bottom:2px;"><span style="color:var(--smoke);">Maestría</span><span style="color:var(--gold);">${sk.mastery}%</span></div><div class="bar-full"><div class="bar-fill mental" style="width:${sk.mastery}%"></div></div></div>
+      <div class="skill-card-desc">${sk.description}</div>
+      <div class="skill-card-effect"><span style="color:var(--gold);">Efecto:</span> ${sk.effect}</div>
+      <div class="skill-card-cost"><span style="color:var(--gold);">Costo:</span> ${sk.cost}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  MESSAGES
+// ══════════════════════════════════════════════════
+function appendMsg(type, content, options) {
+  const out = document.getElementById('narrative-output');
+  const block = document.createElement('div'); block.className = 'msg-block';
+  if (type==='player')  block.innerHTML = `<div class="msg-player">» ${content}</div>`;
+  else if (type==='narrator') block.innerHTML = `<div class="msg-narrator">${content}</div>`;
+  else if (type==='system')   block.innerHTML = `<div class="msg-system">⚙ ${content}</div>`;
+  else if (type==='notif')    block.innerHTML = `<div class="msg-notif"><div class="notif-title">◆ NOTIFICACIÓN ◆</div><div class="notif-body">${content}</div></div>`;
+  if (options) {
+    const od = document.createElement('div'); od.className = 'msg-options';
+    options.forEach(opt => { const btn = document.createElement('button'); btn.className='option-btn'; btn.textContent=opt; btn.onclick=()=>{ sendAction(opt); od.remove(); }; od.appendChild(btn); });
+    block.appendChild(od);
+  }
+  out.appendChild(block); out.scrollTop = out.scrollHeight;
+}
+function showTyping(v) {
+  document.getElementById('typing-ind').classList.toggle('visible', v);
+  document.getElementById('send-btn').disabled = v;
+  if (v) document.getElementById('narrative-output').scrollTop = 999999;
+}
+function showToast(msg, dur=3000) {
+  const t = document.getElementById('summary-toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display='none', dur);
+}
+
+// ══════════════════════════════════════════════════
+//  DICE
+// ══════════════════════════════════════════════════
+function rollD20() { return Math.floor(Math.random()*20)+1; }
+function getEventContext(roll) {
+  if (roll===1)  return {tipo:'CONTRATIEMPO',instruccion:`TIRADA: ${roll}/20 — CONTRATIEMPO. Algo sale muy mal. Consecuencias reales en estadísticas. Narra con dramatismo.`};
+  if (roll>=19)  return {tipo:'ENCUENTRO FORTUITO',instruccion:`TIRADA: ${roll}/20 — ENCUENTRO FORTUITO. Algo extraordinario ocurre. Recompensa generosa.`};
+  return {tipo:'PROGRESO NORMAL',instruccion:`TIRADA: ${roll}/20 — PROGRESO NORMAL. Responde coherentemente. Recompensas proporcionales.`};
+}
+
+// ═════════════════════════════════════════���════════
+//  AI
+// ══════════════════════════════════════════════════
+function buildSystemPrompt(roll) {
+  const fam = G.network.family.length>0 ? G.network.family.map(f=>`- ${f.role} ${f.name}: relación ${f.relation}, cultivo: ${f.kingdom} Nv.${f.level}`).join('\n') : 'Sin familia definida.';
+  const ev = getEventContext(roll);
+  const s = G.stats;
+  const timeHours = Math.floor(s.timeMinutes / 60);
+  const usableHours = Math.floor(s.timeUsableMinutes / 60);
+  const mentalDebuff = (s.mentalCurrent / s.mentalMax) < 0.5 ? ' ⚠️ DEBILITADO (stats -80%)' : '';
+  
+  return `Eres el Nahual — narrador y maestro de un juego de rol de cultivo espiritual en un México moderno donde tecnología y ki conviven. No tienes límite de longitud en tus respuestas, narra con la profundidad y detalle que la escena requiera.
+
+PERSONAJE:
+- Nombre: ${G.char.name} | Espíritu: ${G.char.animal}
+- Historia: ${G.char.backstory||'No definida'}
+- HP: ${Math.round(s.hp)}/${Math.round(s.hpMax)} | Ki: ${Math.round(s.kiCurrent)}/${Math.round(s.kiMax)} | Mental: ${Math.round(s.mentalCurrent)}/${Math.round(s.mentalMax)}${mentalDebuff}
+- Cultivo: Nv.${s.cultivoLevel} (${s.cultivoKingdom}) | Cuerpo: Nv.${s.bodyLevel} (${s.bodyKingdom}) | Alma: Nv.${s.soulLevel} (${s.soulKingdom})
+- Habilidades: ${G.skills.map(sk=>sk.name+' Nv.'+sk.level).join(', ')}
+- Dinero: $${s.money} | Día: ${s.day} | Tiempo usado: ${timeHours}h/${usableHours}h
+
+FAMILIA:\n${fam}
+ALIADOS: ${G.network.allies.map(a=>a.name+' ('+a.role+')').join(', ')||'Ninguno'}
+
+EVENTO ACTIVO — ${ev.tipo}: ${ev.instruccion}
+
+REGLAS:
+1. Narra en segunda persona, cinematográfico e inmersivo. Sin límite de longitud.
+2. Estadísticas actuales son reales — respétalas.
+3. Integra familia y aliados cuando sea relevante.
+4. Cobra costos de ki/mental al usar habilidades.
+5. Siempre ofrece 2-4 opciones al final.
+6. IMPORTANTE: Cada acción consume tiempo. Incluye "timeMinutes" en statChanges (30-120 min según complejidad).
+7. El combate y peligros pueden causar daño HP. Incluye "hp" en statChanges cuando haya daño.
+8. Si HP llega a 0, el personaje muere. Narra dramáticamente si esto ocurre.
+
+FORMATO — narrativa primero, luego JSON obligatorio:
+\`\`\`json
+{
+  "diceRoll": ${roll},
+  "eventType": "${ev.tipo}",
+  "statChanges": { "hp":0,"kiCurrent":0,"mentalCurrent":0,"cultivoXP":0,"bodyXP":0,"soulXP":0,"money":0,"timeMinutes":30 },
+  "notifications": [],
+  "newMissions": [],
+  "newItems": [],
+  "newAllies": [],
+  "familyUpdates": [],
+  "options": ["Opción 1","Opción 2","Opción 3"]
+}
+\`\`\`
+Responde siempre en español.`;
+}
+\`\`\`
+Responde siempre en español.`;
+}
+
+async function callAI(userMessage) {
+  if (!hasApiKey()) {
+    openApiKeyModal();
+    throw new Error('Necesitas configurar tu API Key de Gemini primero.');
+  }
+  
+  const roll = rollD20();
+  G.history.push({ role:'user', content:userMessage });
+  
+  // Convert history to Gemini format
+  const geminiHistory = G.history.map(msg => ({
+    role: msg.role === 'user' ? 'user' : 'model',
+    parts: [{ text: msg.content }]
+  }));
+  
+  const systemPrompt = buildSystemPrompt(roll);
+  
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: geminiHistory,
+      generationConfig: {
+        maxOutputTokens: 4096,
+        temperature: 0.9
+      }
+    })
+  });
+  
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    if (res.status === 400 && err.error?.message?.includes('API key')) {
+      localStorage.removeItem('nahual_gemini_key');
+      GEMINI_API_KEY = '';
+      throw new Error('API Key inválida. Por favor ingresa una nueva.');
+    }
+    throw new Error('Error API: ' + (err.error?.message || res.status));
+  }
+  
+  const d = await res.json();
+  const text = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  
+  if (!text) throw new Error('Respuesta vacía de la IA');
+  
+  G.history.push({ role:'assistant', content:text });
+  return { text, roll };
+}
+
+function parseAI(text) {
+  const r = { narrative:text, data:null };
+  const m = text.match(/```json\s*([\s\S]*?)```/);
+  if (m) { try { r.data=JSON.parse(m[1]); r.narrative=text.replace(/```json[\s\S]*?```/,'').trim(); } catch(e){} }
+  return r;
+}
+
+function applyData(data) {
+  if (!data) return;
+  const sc = data.statChanges || {};
+  
+  // HP changes
+  if (sc.hp) {
+    G.stats.hp = Math.max(0, Math.min(G.stats.hpMax, G.stats.hp + sc.hp));
+    if (G.stats.hp <= 0 && !G.stats.isDead) {
+      G.stats.isDead = true;
+      triggerDeath();
+    }
+  }
+  if (sc.hpMaxBonus) G.stats.hpMax += sc.hpMaxBonus;
+  
+  // Time changes (in minutes)
+  if (sc.timeMinutes) {
+    addTime(sc.timeMinutes);
+  }
+  
+  if (sc.kiCurrent)     G.stats.kiCurrent     = Math.max(0, Math.min(G.stats.kiMax,    G.stats.kiCurrent     + sc.kiCurrent));
+  if (sc.mentalCurrent) G.stats.mentalCurrent  = Math.max(0, Math.min(G.stats.mentalMax,G.stats.mentalCurrent + sc.mentalCurrent));
+  if (sc.kiMaxBonus)    G.stats.kiMax    += sc.kiMaxBonus;
+  if (sc.mentalMaxBonus)G.stats.mentalMax += sc.mentalMaxBonus;
+  if (sc.money)         G.stats.money    += sc.money;
+  if (sc.cultivoXP) {
+    G.stats.cultivoXP += sc.cultivoXP;
+    while (G.stats.cultivoXP >= G.stats.cultivoXPNext) {
+      G.stats.cultivoXP -= G.stats.cultivoXPNext;
+      G.stats.cultivoLevel++;
+      G.stats.cultivoXPNext = Math.round(G.stats.cultivoXPNext * 1.15);
+      const kd = getKD(G.stats.cultivoLevel, CULTIVO_KD);
+      G.stats.kiMax += kd.kiPerLevel;
+      appendMsg('notif', `✦ NIVEL ${G.stats.cultivoLevel} — Nuevo Reino: ${kd.name}`);
+    }
+  }
+  if (sc.bodyXP) { G.stats.bodyXP += sc.bodyXP; while(G.stats.bodyXP>=G.stats.bodyXPNext){G.stats.bodyXP-=G.stats.bodyXPNext;G.stats.bodyLevel++;G.stats.bodyXPNext=Math.round(G.stats.bodyXPNext*1.15);} }
+  if (sc.soulXP) { G.stats.soulXP += sc.soulXP; while(G.stats.soulXP>=G.stats.soulXPNext){G.stats.soulXP-=G.stats.soulXPNext;G.stats.soulLevel++;G.stats.soulXPNext=Math.round(G.stats.soulXPNext*1.15);} }
+  if (data.diceRoll != null) {
+    const roll=data.diceRoll, evType=data.eventType||'';
+    let color='var(--parchment-dark)', icon='🎲';
+    if(roll===1){color='#F44336';icon='💀';} else if(roll>=19){color='var(--gold-bright)';icon='✨';}
+    const el = document.createElement('div'); el.className='msg-block';
+    el.innerHTML=`<div style="padding:5px 13px;background:rgba(255,255,255,.03);border-left:3px solid ${color};font-size:.78rem;"><span style="font-family:'Cinzel',serif;color:var(--smoke);">DADO </span><span style="font-family:'Cinzel',serif;color:${color};font-weight:700;">${icon} ${roll}/20</span><span style="color:${color};margin-left:7px;">— ${evType}</span></div>`;
+    document.getElementById('narrative-output').appendChild(el);
+  }
+  if (data.notifications)  data.notifications.forEach(n  => appendMsg('notif', `<strong>${n.title}</strong><br>${n.body}${n.reward?'<br><span style="color:var(--jade-bright);">Recompensa: '+n.reward+'</span>':''}`));
+  if (data.achievements)   data.achievements.forEach(a   => { G.achievements.push(a); appendMsg('notif',`✦ LOGRO: <strong>${a.title}</strong><br>${a.description}`); });
+  if (data.newMissions)    data.newMissions.forEach(m    => { if(!G.missions.find(e=>e.name===m.name)){G.missions.push(m);appendMsg('notif',`📜 MISIÓN: <strong>${m.name}</strong><br>${m.objective}<br><span style="color:var(--gold);">Recompensa: ${m.reward}</span>`);} });
+  if (data.newItems)       data.newItems.forEach(it       => { const c=it.category||'misc'; if(G.inventory[c])G.inventory[c].push({grade:it.grade,name:it.name,desc:it.desc}); appendMsg('notif',`📦 [${it.grade}] ${it.name} — ${it.desc}`); });
+  if (data.newAllies)      data.newAllies.forEach(a       => { if(!G.network.allies.find(e=>e.name===a.name))G.network.allies.push(a); });
+  if (data.familyUpdates)  data.familyUpdates.forEach(fu  => { const f=G.network.family.find(e=>e.name===fu.name); if(f){if(fu.level)f.level=fu.level;if(fu.kingdom)f.kingdom=fu.kingdom;} });
+}
+
+function renderParsed(parsed, silent=false) {
+  if (!silent) {
+    parsed.narrative.split('\n').filter(p=>p.trim()).forEach(p => appendMsg('narrator', p));
+  }
+  if (parsed.data) applyData(parsed.data);
+  
+  // Check for unlocks based on narrative content
+  checkUnlocks(parsed.narrative);
+  const opts = parsed.data?.options;
+  if (opts && opts.length > 0 && !silent) {
+    const out = document.getElementById('narrative-output');
+    const od = document.createElement('div'); od.className='msg-options msg-block';
+    opts.forEach(opt => { const btn=document.createElement('button'); btn.className='option-btn'; btn.textContent=opt; btn.onclick=()=>{ sendAction(opt); od.remove(); }; od.appendChild(btn); });
+    out.appendChild(od); out.scrollTop = out.scrollHeight;
+  }
+  updateUI();
+}
+
+// ════════════════��═════════════════════════════════
+//  SEND
+// ══════════════════════════════════════════════════
+async function sendMessage() {
+  const inp = document.getElementById('player-input'), msg = inp.value.trim();
+  if (!msg || isGenerating) return;
+  inp.value = ''; autoResize(inp); await processAction(msg);
+}
+async function sendAction(action) { if (!isGenerating) { closeSidebar(); await processAction(action); } }
+async function quickAction(action) { closeSidebar(); await sendAction(action); }
+async function processAction(action) {
+  isGenerating = true; appendMsg('player', action); showTyping(true);
+  try {
+    const { text } = await callAI(action);
+    showTyping(false); renderParsed(parseAI(text));
+  } catch(e) { showTyping(false); appendMsg('system', 'Error: ' + e.message); }
+  isGenerating = false;
+}
+async function generateMission() { if (!isGenerating) await processAction(`Genera una misión apropiada para mi nivel actual (${G.stats.cultivoLevel}).`); }
+async function generateIntro() {
+  isGenerating = true; showTyping(true);
+  const famStr = G.network.family.length>0 ? 'Familia: '+G.network.family.map(f=>`${f.role} ${f.name} (${f.relation})`).join(', ')+'.' : '';
+  const prompt = `El jugador acaba de despertar su cultivo nahual. Espíritu: ${G.char.animal}. ${G.char.backstory?'Historia: '+G.char.backstory+'.':''} ${famStr} Ki inicial 10/10. Crea una introducción cinematográfica, larga y detallada — el primer destello de ki, la presencia del espíritu animal, el mundo que se revela. Incluye opciones ricas para comenzar el sendero.`;
+  try {
+    const { text } = await callAI(prompt);
+    showTyping(false); renderParsed(parseAI(text));
+  } catch(e) {
+    showTyping(false); appendMsg('narrator', `El ki fluye por primera vez en las venas de ${G.char.name}. El espíritu del ${G.char.animal} se manifiesta. El sendero ha comenzado.`);
+  }
+  isGenerating = false;
+}
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function handleInputKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+function autoResize(el) { el.style.height='40px'; el.style.height=Math.min(el.scrollHeight,90)+'px'; }
+
+// API Key Modal functions
+function openApiKeyModal() {
+  document.getElementById('apikey-input').value = '';
+  document.getElementById('apikey-error').style.display = 'none';
+  openModal('modal-apikey');
+}
+
+async function submitApiKey() {
+  const input = document.getElementById('apikey-input');
+  const key = input.value.trim();
+  const errorDiv = document.getElementById('apikey-error');
+  
+  if (!key || key.length < 10) {
+    errorDiv.textContent = 'Por favor ingresa una API Key válida.';
+    errorDiv.style.display = 'block';
+    return;
+  }
+  
+  // Test the API key
+  errorDiv.textContent = 'Verificando...';
+  errorDiv.style.color = 'var(--gold)';
+  errorDiv.style.display = 'block';
+  
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: 'Hola' }] }],
+        generationConfig: { maxOutputTokens: 10 }
+      })
+    });
+    
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || 'API Key inválida');
+    }
+    
+    saveApiKey(key);
+    closeModal('modal-apikey');
+    showToast('✦ API Key guardada correctamente');
+  } catch(e) {
+    errorDiv.textContent = 'Error: ' + e.message;
+    errorDiv.style.color = 'var(--terracotta)';
+    errorDiv.style.display = 'block';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const loading = document.getElementById('screen-loading');
+  loading.classList.add('active');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>loading.classList.add('visible')));
+  setTimeout(() => showScreen('saves'), 1600);
+});
+</script>
+</body>
+</html>
